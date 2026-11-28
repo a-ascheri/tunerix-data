@@ -1,0 +1,20 @@
+# Dependencias y artefactos de build
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.cxx/
+
+# Copias y snapshots locales
+BackUp/
+salida/
+
+# Paquetes generados
+*.apk
+*.aab
+
+# Sistema
+.DS_Store
+Thumbs.db

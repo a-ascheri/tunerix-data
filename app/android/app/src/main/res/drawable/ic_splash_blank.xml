@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono transparente para el splash del sistema (Android 12+).
+     El arranque nativo es solo el fondo oscuro; el micrófono y la marca
+     los muestra después el splash web. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size
+        android:width="108dp"
+        android:height="108dp" />
+</shape>

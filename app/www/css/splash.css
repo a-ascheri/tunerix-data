@@ -1,0 +1,85 @@
+/* ============================================================
+   SPLASH DE ARRANQUE (pantalla de carga)
+   Una sola pantalla, siempre igual: fondo oscuro, micrófono
+   blanco y la marca Tunerix. No depende del tema del sistema ni
+   de imágenes que puedan faltar. Duraciones y tiempos los maneja
+   js/splash.js.
+   ============================================================ */
+html.splash-open,
+html.splash-open body {
+    height: 100%;
+    overflow: hidden;                         /* ni una barra de scroll durante la carga */
+    overscroll-behavior: none;
+    background: #0b0b12;                      /* negro puro durante el splash */
+}
+
+.app-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    overflow: hidden;
+    background: #0b0b12;                      /* SIEMPRE el mismo fondo oscuro */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vh, 40px);
+    transition: opacity .65s ease;
+}
+
+.splash-brand-mic {
+    position: relative;
+    height: clamp(120px, 32vh, 220px);
+    width: auto;
+    max-width: 80vw;
+    object-fit: contain;
+    filter: invert(1);                        /* el SVG es tinta negra: acá queda blanco */
+    opacity: 0;
+    animation: none;                          /* se activa via JS con la clase .mic-in */
+}
+.splash-brand-text {
+    position: relative;
+    font-size: clamp(1.5rem, 6vw, 2.5rem);
+    font-weight: 800;
+    letter-spacing: .25em;
+    text-transform: uppercase;
+    color: #ffffff;
+    opacity: 0;
+    animation: none;                          /* se activa via JS con la clase .text-in */
+}
+
+/* Aparece el micrófono (activado por JS) */
+.splash-brand-mic.mic-in {
+    animation: splash-in .8s ease forwards,
+               splash-breathe 2.6s ease-in-out infinite alternate;
+}
+/* Aparece el texto "Tunerix" debajo del micrófono (activado por JS) */
+.splash-brand-text.text-in {
+    animation: splash-in .8s ease .35s forwards;
+}
+
+@keyframes splash-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+/* Respiro del micrófono mientras carga (solo transform: no pelea con splash-in) */
+@keyframes splash-breathe {
+    from { transform: scale(1); }
+    to   { transform: scale(1.05); }
+}
+
+/* Salida fluida hacia la app */
+.app-splash.splash-hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* REDUCED MOTION: como en motion.css, se apagan las animaciones infinitas
+   pero las entradas y los desvanecidos de una sola pasada se re-habilitan. */
+@media (prefers-reduced-motion: reduce) {
+    .app-splash {
+        transition-duration: .45s !important;
+    }
+    .splash-brand-mic { animation: splash-in .45s ease .05s forwards !important; }
+    .splash-brand-logo { animation: splash-in .45s ease .25s forwards !important; }
+}

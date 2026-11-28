@@ -1,0 +1,420 @@
+/* BASE: variables, layout general, header fijo (con tabs adentro), footer */
+:root {
+    color-scheme: dark;
+    --bg: #101015; --text: #f5f3fa; --muted: #9998a8;
+    --red: #ff365e; --green: #39fff8b7; --purple: #bb5cff; --border: #34343f;
+    --eq-speed: 2.4s;
+    --player-height: 90px;
+}
+* { box-sizing: border-box; }
+/* Sin resaltado al tocar: el WebView de Android pintaba un cuadradito sobre todo lo que
+   se tocaba (cards, tabs, botones). Se apaga el highlight y solo queda el evento. */
+html { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
+body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column; 
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+}
+
+/* Compensación para el header fijo (las tabs ahora viven dentro del header).
+   JS mide el header completo y el aire entre las tabs y su borde inferior, y los
+   suma en --header-tabs-h. El contenedor de cards baja con margin-top: así el
+   borde/fondo del contenedor (no solo su contenido) queda debajo del header,
+   separado por exactamente el mismo aire que hay entre las tabs y el header. */
+main#grid {
+    margin-top: var(--header-tabs-h, 200px);  /* fallback aprox; JS lo setea exacto */
+}
+/* Degradado de fondo en una capa fija propia: con background-attachment:fixed el navegador
+   repinta todo el fondo en cada frame de scroll (tirones en el WebView de Android). */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% -10%, rgba(199, 26, 52, 0.22), transparent 55%),
+                radial-gradient(ellipse at 100% 100%, rgba(128, 6, 30, 0.1), transparent 50%);
+}
+
+/* =========================
+   FONDO CON MICRÓFONO
+========================= */
+.bg-watermark {
+    /* Banda visible real: debajo del header fijo y por encima de la barra del
+       reproductor (sticky). El micrófono se centra en ESA banda —no en la
+       pantalla completa— y se achica para entrar entero, sin quedar tapado. */
+    --wm-top: var(--header-tabs-h, 200px);
+    --wm-bottom: calc(var(--player-height, 90px) + 12px + env(safe-area-inset-bottom, 0px));
+    --wm-band: max(0px, calc(var(--full-h, 100vh) - var(--wm-top) - var(--wm-bottom)));
+    position: fixed;
+    /* --full-h = altura de pantalla sin teclado (la fija main.js): el fondo no cambia al abrir el teclado. */
+    top: calc(var(--wm-top) + var(--wm-band) / 2);
+    left: 50%;
+    /* Centrado en ambos ejes y con la imagen completa: se achica manteniendo la
+       proporción, nunca se estira. */
+    transform: translate(-50%, -50%);
+    height: auto;
+    width: auto;
+    max-height: calc(var(--wm-band) * 0.96); /* entra completo entre header y reproductor */
+    max-width: 90vw;
+    object-fit: contain;
+    filter: invert(1); /* el SVG está dibujado en negro (invisible sobre el fondo oscuro): lo pasa a blanco */
+    opacity: 0.07; /* Acá controlás la transparencia. Subilo (0.15, 0.2) si querés más visible */
+    z-index: 1; /* Por encima de las tarjetas (que son casi opacas y lo taparían), pero debajo del header (50) y del reproductor */
+    pointer-events: none; /* Evita que bloquee los clics de las tarjetas */
+}
+
+/* =========================
+   HEADER FIJO — ORIGINAL (position: fixed para que no se mueva)
+========================= */
+header {
+    /* Un solo valor para los dos aires verticales del header:
+       logo → "En vivo" y "En vivo" → barra de tabs. */
+    --header-gap: 15px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    /* Borde a borde: se suma el alto de la barra de estado (env safe-area) para
+       que el logo nunca quede debajo de los iconos del sistema. El fondo del
+       header se extiende detrás de los iconos y los deja siempre visibles.
+       (La primera línea es el fallback si env() no está disponible.) */
+    padding: clamp(16px, 4vw, 20px) 10px 10px;
+    padding: calc(clamp(16px, 4vw, 20px) + env(safe-area-inset-top, 0px)) 10px 10px;
+    text-align: center;
+    background: rgba(11, 17, 42, 0.18);  /* ORIGINAL */
+    -webkit-backdrop-filter: blur(14px);  /* ORIGINAL */
+    backdrop-filter: blur(14px);          /* ORIGINAL */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);  /* ORIGINAL */
+}
+
+/* =========================
+   BOTONES DE RADIO Y TV DEL HEADER
+   Dos círculos alineados con "En vivo": el de la izquierda (micrófono)
+   se enciende en Todas/FM/AM/Online; el de la derecha (TV) en la pestaña TV.
+========================= */
+.tv-btn,
+.radio-btn {
+    position: absolute;
+    bottom: 10px;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2dd4bf;
+    background: rgba(45, 212, 191, .08);
+    border: 2px dashed rgba(45, 212, 191, .45);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform .15s ease, background-color .2s ease, color .2s ease;
+}
+.tv-btn { right: 12px; }
+.radio-btn { left: 12px; }
+.tv-btn svg,
+.radio-btn svg { width: 20px; height: 20px; }
+
+/* Fila del eyebrow con los botones de Radio (izq) y TV (der) al costado de "En vivo" */
+.eyebrow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin: 0;
+}
+/* Restauramos el padding original del eyebrow para que no quede chico;
+   solo quitamos el margin-bottom para que no desplace la fila.
+   El align-items: center del .eyebrow-row alinea los centros verticales. */
+.eyebrow-row .eyebrow {
+    margin: 0;
+    padding: 5px 12px;
+}
+.header-side-btn {
+    position: static;
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2dd4bf;
+    background: rgba(45, 212, 191, .08);
+    border: 2px dashed rgba(45, 212, 191, .45);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform .15s ease, background-color .2s ease, color .2s ease;
+}
+.header-side-btn svg {
+    width: 18px;
+    height: 18px;
+}
+.header-side-btn:active { transform: scale(.92); }
+.header-side-btn.active {
+    color: #0b0b12;
+    background: #2dd4bf;
+    border-style: solid;
+}
+.tv-btn:active,
+.radio-btn:active { transform: scale(.92); }
+.tv-btn.active,
+.radio-btn.active {
+    color: #0b0b12;
+    background: #2dd4bf;
+    border-style: solid;
+}
+
+.eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 0 0 8px; padding: 5px 12px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--red); background: rgba(255,54,94,.1);
+    border: 1px solid rgba(255,54,94,.35); border-radius: 999px;
+}
+.live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--red); box-shadow: 0 0 8px var(--red);
+    animation: blink 1.6s ease-in-out infinite;
+}
+
+/* Estilos para el logo SVG */
+header h1 {
+    position: relative;
+    margin: var(--header-gap) 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: clamp(2.5rem, 6vw, 3.5rem);
+}
+
+/* Resplandor del logo (azul verdoso, mismo tono que logo.svg).
+   Solo se anima la opacidad de una capa: es barato (lo resuelve la GPU).
+   Animar `filter: drop-shadow` obligaba a recalcular el desenfoque en cada frame. */
+@keyframes neon-glow {
+    from { opacity: .35; }
+    to   { opacity: 1; }
+}
+header h1::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: min(340px, 90%); height: 230%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(45, 212, 190, 0.081), transparent);
+    pointer-events: none;
+    will-change: opacity;
+    animation: neon-glow 2.5s infinite alternate ease-in-out;
+}
+
+.logo-svg {
+    position: relative;
+    height: 100%;
+    width: auto;
+    max-width: 280px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(45, 212, 191, .55));   /* estático: se rasteriza una sola vez */
+}
+
+/* =========================
+   TABS
+========================= */
+.tabs {
+    /* Tamaños fluidos: se achican con el ancho de la ventana (en vez de saltos fijos) */
+    --t-fs: clamp(.68rem, .5rem + 1.2vw, .85rem);
+    --t-px: clamp(7px, 3.2vw - 4px, 18px);
+    display: inline-flex; gap: clamp(2px, .8vw, 6px); padding: clamp(3px, .8vw, 4px);
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+.tabs-in-header .tab { flex: 1 1 auto; }   /* los tabs reparten el ancho sobrante */
+.tab {
+    padding: 8px var(--t-px); font: inherit; font-size: var(--t-fs); font-weight: 700;
+    white-space: nowrap;
+    color: var(--muted); background: none; border: none; border-radius: 999px;
+    cursor: pointer; transition: .2s;
+}
+/* Activo: sin píldora de fondo; solo una línea fina debajo de la etiqueta.
+   Las letras quedan claras (no oscuras) porque la línea no cubre el fondo. */
+.tab.active {
+    color: var(--text);
+    background: none;
+    box-shadow: none;
+    text-decoration-line: underline;
+    text-decoration-color: var(--green);   /* mismo color que tenía la píldora */
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+}
+/* Región e idioma: si la barra no entra en una fila, se quita el texto y quedan solo
+   la bandera y el globo (la clase .compact la pone fitTabs() en main.js, según el idioma activo) */
+.tabs.compact .region-label,
+.tabs.compact .lang-label { display: none; }
+
+/* ---- Selector de país: botón "País + bandera" a la izquierda de Todas ---- */
+.region-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    align-self: center; flex: none; height: 34px; padding: 0 var(--t-px);
+    font: inherit; font-size: var(--t-fs); font-weight: 700; white-space: nowrap;
+    color: var(--muted); background: none; border: none; border-radius: 999px;
+    cursor: pointer; transition: .2s;
+}
+.region-btn:hover, .region-btn[aria-expanded="true"] {
+    color: #0e0e12; background: var(--green); box-shadow: 0 0 14px var(--green);
+}
+.flag {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 16px; flex: none;
+    font-size: .62rem; font-weight: 800; letter-spacing: .04em; line-height: 1;
+}
+.flag img { height: 16px; width: auto; max-width: 26px; border-radius: 3px; display: block; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
+
+.region-menu {
+    position: fixed; z-index: 90;
+    min-width: 200px; max-height: min(60vh, 360px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 2px; padding: 6px;
+    background: rgba(27, 27, 35, 0.95);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+}
+.region-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 9px 12px; font: inherit; font-size: .9rem; font-weight: 600; text-align: left;
+    color: var(--text); background: none; border: none; border-radius: 10px; cursor: pointer;
+}
+.region-item .flag { height: 18px; }
+.region-item .flag img { height: 18px; }
+.region-item:hover { background: rgba(255,255,255,.08); }
+.region-item.selected { color: #0e0e12; background: var(--green); box-shadow: 0 0 12px rgba(57,255,136,.45); }
+
+/* ---- Lupa de búsqueda (adentro de la misma píldora, a la altura de los tabs) ---- */
+.tabs-divider {
+    align-self: stretch;
+    width: 1px;
+    margin: 6px 2px;
+    background: var(--border);
+}
+.search-toggle, .search-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    align-self: center;
+    width: 34px; height: 34px; flex: none;
+    color: var(--muted); background: none; border: none; border-radius: 999px;
+    cursor: pointer; transition: .2s;
+}
+.search-toggle svg { width: 18px; height: 18px; }
+.search-close svg { width: 15px; height: 15px; }
+.search-toggle:hover, .search-close:hover {
+    color: #0e0e12; background: var(--green); box-shadow: 0 0 14px var(--green);
+}
+
+/* ---- Selector de idioma: al lado de la lupa ---- */
+.lang-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    align-self: center; flex: none; height: 34px; padding: 0 var(--t-px) 0 calc(var(--t-px) - 3px);
+    font: inherit; font-size: var(--t-fs); font-weight: 700; white-space: nowrap;
+    color: var(--muted); background: none; border: none; border-radius: 999px;
+    cursor: pointer; transition: .2s;
+}
+.lang-btn .globe { width: 18px; height: 18px; flex: none; }
+.lang-btn:hover, .lang-btn[aria-expanded="true"] {
+    color: #0e0e12; background: var(--green); box-shadow: 0 0 14px var(--green);
+}
+/* Sin texto (barra compacta) el botón queda cuadrado, igual que la lupa */
+.tabs.compact .lang-btn, .tabs.compact .region-btn { padding: 0 clamp(6px, 2vw, 10px); }
+/* Pantallas muy angostas: aun en compacto no entra, se reduce letra y espacios */
+.tabs.measuring, .tabs.measuring * { transition: none !important; }
+.tabs.tight { --t-fs: .64rem; --t-px: 5px; gap: 1px; padding: 3px; }
+.tabs.tight .tabs-divider { margin: 6px 0; }
+.tabs.tight .search-toggle { width: 28px; }
+/* Modo búsqueda: los tabs pasan a ocultos y la píldora se vuelve caja de texto */
+#tabs.searching .tab,
+#tabs.searching .tabs-divider,
+#tabs.searching .region-btn,
+#tabs.searching .lang-btn,
+#tabs.searching .search-toggle { display: none; }
+#tabs.searching {
+    width: min(92vw, 460px);
+    border-color: rgba(57, 255, 136, .45);
+}
+#tabs.searching .search-box { display: flex; }
+
+.search-box {
+    display: none;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 2px 0 12px;
+}
+.search-box .lens { width: 17px; height: 17px; flex: none; color: var(--muted); }
+#search-input {
+    flex: 1; min-width: 0;
+    padding: 8px 0;
+    font: inherit; font-size: .95rem; font-weight: 700;
+    color: var(--text); background: none; border: none; outline: none;
+}
+#search-input::placeholder { color: var(--muted); font-weight: 500; }
+
+/* Barra de tabs DENTRO del header (al final): misma píldora de vidrio que el header.
+   Ya no es position: fixed: al estar dentro del header fijo, acompaña el scroll
+   y hereda el backdrop-filter del propio header (se refuerza con el suyo). */
+.tabs-in-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+    /* Mismo ancho máximo que .grid-radios (cards.css) */
+    width: 100%;
+    max-width: 900px;
+    margin: var(--header-gap) auto 0;
+    border-radius: 999px;
+    /* Mismo efecto que el header */
+    background: rgba(11, 17, 42, 0.005);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    pointer-events: auto;
+}
+
+.hidden { display: none !important; }
+audio { position: absolute; width: 0; height: 0; opacity: 0; }
+
+@keyframes blink { 50% { opacity: .3; } }
+
+/* =========================
+   FOOTER
+========================= */
+.site-footer {
+    text-align: center;
+    padding: 30px 20px calc(24px + env(safe-area-inset-bottom));
+    color: var(--muted);
+    font-size: .78rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    margin-top: auto; 
+}
+.site-footer .brand {
+    color: var(--purple);
+    text-shadow: 0 0 10px rgba(187,92,255,.4);
+}
+.site-footer .tagline {
+    display: block;
+    margin-top: 6px;
+    font-size: .7rem;
+    letter-spacing: .2em;
+    color: var(--muted);
+    opacity: .8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}

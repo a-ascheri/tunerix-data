@@ -1,0 +1,80 @@
+España
+
+cadena ser: 
+- https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASERAAC_SC
+- https://stg.yak.tornadorainbow.me/session/550/rhy/bse/e0i/mytuner-radio.com/tyo/qwhvi331tyxywywt3cyr0vbyr3sg7vy7sgvf7msayrjnyw7ncs3fv3nywl6ywlfy7nsynafy73iyce99yeinfci3yceeyfyeqsy7nqycvlqyevtyin43gvycyzyky2yz99qs7xfcy37y7n4yz99yzkymwyzykyl
+
+los 40 principales:
+- https://25483.live.streamtheworld.com/LOS40AAC_SC
+- https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40AAC_SC
+
+onda cero:
+- https://atres-live.ondacero.es/live/ondacero/bitrate_1.m3u8
+- https://radio-atres-live.ondacero.es/api/livestream-redirect/OCAAC.m3u8?dist=Otros-Agregadores
+- https://playerservices.streamtheworld.com/api/livestream-redirect/OCAAC.m3u8?dist=Otros-Agregadores&ttag=program%3Apor-fin
+
+
+UK:
+
+BBC radio 1:
+- https://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/dash/nonuk/pc_hd_abr_v2/cfs/bbc_radio_one.mpd
+- https://time.akamai.com/?iso&ms
+- https://as-dash-ww.live.cf.md.bbci.co.uk/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/dash/bbc_radio_one-audio=96000-280566442.m4s?sid=B7BEA5C4-1DFA-4E40-9AC6-CFC32A45B6DE
+- https://as-dash-ww.live.cf.md.bbci.co.uk/pool_01505109/live/ww/bbc_radio_one/bbc_radio_one.isml/dash/bbc_radio_one-audio=96000-280566443.m4s?sid=B7BEA5C4-1DFA-4E40-9AC6-CFC32A45B6DE
+- https://rms.api.bbc.co.uk/v2/services/bbc_radio_one/segments/latest?experience=domestic&offset=0&limit=4
+va generando de uno en uno no se como funciona
+
+BBC radio 2:
+- https://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/dash/nonuk/pc_hd_abr_v2/cfs/bbc_radio_two.mpd
+- https://time.akamai.com/?iso&ms
+- https://as-dash-ww.live.cf.md.bbci.co.uk/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/dash/bbc_radio_two-audio=96000.dash?sid=C5AABA49-48F8-4BFC-B9BB-AC344A677B30
+- https://as-dash-ww.live.cf.md.bbci.co.uk/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/dash/bbc_radio_two-audio=96000-280566494.m4s?sid=C5AABA49-48F8-4BFC-B9BB-AC344A677B30
+mismo metodo que la 1
+
+BBC radio 3:
+- https://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/dash/nonuk/pc_hd_abr_v2/aks/bbc_radio_three.mpd
+- https://time.akamai.com/?iso&ms
+- https://as-dash-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/dash/bbc_radio_three-audio=96000-280566519.m4s?sid=BED712AB-9FDF-49C5-A9E6-1063B8D22499
+- https://as-dash-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/dash/bbc_radio_three-audio=96000-280566520.m4s?sid=BED712AB-9FDF-49C5-A9E6-1063B8D22499
+y asi..
+
+BBC radio 4:
+- https://a.files.bbci.co.uk/ms6/live/3441A116-B12E-4D2F-ACA8-C1984642FA4B/audio/simulcast/dash/nonuk/pc_hd_abr_v2/aksgc/bbc_radio_fourfm.mpd
+- https://a1.api.bbc.co.uk/event?s=638824&idclient=5fd1b87a-734f-4836-afd4-1991ecbc59ab
+- https://time.akamai.com/?iso&ms
+- https://as-dash-ww-gcomm-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/dash/bbc_radio_fourfm-audio=96000.dash?sid=45E71025-0367-440C-98AE-ABC55B0E20E4
+- https://as-dash-ww-gcomm-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/dash/bbc_radio_fourfm-audio=96000-280566539.m4s?sid=45E71025-0367-440C-98AE-ABC55B0E20E4
+igual que el resto
+
+
+Portugal:
+
+Antena 1:
+- https://stg.yak.tornadorainbow.me/session/550/rhy/bse/e0i/mytuner-radio.com/tyo/qwhvi331tyxywywt3cyr0vbyr3sg7vy7sgvf7msayrjnyw7ncs3fv3nywl6ywlfy7nsynafy73iyck6oyeinfci3yceeyfyeqsy7nqycvlqyevtyin43gvycyzyky2yz99qs7xfcy37y7n4yz99yzkymwyzykyl
+- https://radiocast.rtp.pt/antena180a.mp3
+
+
+rfm:
+- https://playerservices.streamtheworld.com/api/livestream-redirect/rfmaac_SC
+- https://25603.live.streamtheworld.com/RFMAAC_SC
+- https://stg.yak.tornadorainbow.me/session/550/rhy/bse/e0i/mytuner-radio.com/tyo/qwhvi331tyxywywt3cyr0vbyr3sg7vy7sgvf7msayrjnyw7ncs3fv3nywl6ywlfy7nsynafy73iyce99yeinfci3yc99oyeqsy7nqycvlqyevtyin43gvycyzyky2yz99qs7xfcy37y7n4yz99yzkymwyzykyl
+- https://7.stg.yak.tornadorainbow.me/session/ynl/2y7/o9a/lz0/mytuner-radio.com/tyo/qwhvi331tyxywywgg2yiyiyit7yi5e4e42yi2syrqyr9jy77yr7n3ywlfy7ns1zv0mvqbywfy7ywk6vyk6mmy69yk9kykow2ywf3vcywk69ywts5gqnywanmy0lfy7nsy0vy7tyw41qywy4cpyslxky2ytcyzkylyzkylywq3fngywyyywvqvsyw0ntywf1ywwyrwyrwyrwywf1mf3tywwywn41fgnywky6kky66996kywt1vgvjtywvqvspzq3fngpzn41fgnpzfy7pzf1pzf1mf3tpzf3vcpzjn3pzjipzjf1pzjjpzj7pzjtpzjlpzjlfpz1zpzgjtpzts5gqnpz41qywtfc7v35gnyw6y6y46yk9ymeky4yokyoy2yj6yjyo9y4ymy6ymo9y4ykeewylyfy49yfylkyj6y6yrkyloy6y6yoyj6w9kymyo96ooeyfyly4oyk96wyoyf9yf9yj26yfwyk2yly2ywbn0ywqjteywqjty0gny7fgnq3yw0ntywjn3yweyky62o9oko9pzywjiywy12ywjf1yweo9yre2yfyrey62yre26ywjjyw69ywj7ywt7yi5e4e42yi2sywjtyws7qywj3yweyky62o92yf6ykywjlywjywjlfyw2yw1zyw96ywgjtyws7qpzs7qywxfznywxfznyrj16ynvtyin43gvycyzyky2yz99qs7xfcy37y7n4yz99yzkymwyzykyl
+
+
+Rusia:
+
+europa plus rusia:
+- https://hls-01-regions.emgsound.ru/11_msk/playlist.m3u8
+todo lo que encontre
+- https://hls-01-rusradio.hostingradio.ru/rusradio/playlist.m3u8?radiostatistica=APP
+
+
+China:
+
+CNR:
+- https://rthkradiocnrhk-live.akamaized.net/hls/live/2046111/radiocnrhk/master.m3u8
+- https://stats2.mytuner.mobi/api/v2/web-api/connect
+- https://rthkradiocnrhk-live.akamaized.net/hls/live/2046111/radiocnrhk/index_64_a.m3u8 este funciono de una solo
+
+Chinese Music World:
+- https://radio.chinesemusicworld.com/chinesemusic.ogg?_=1
