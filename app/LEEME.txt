@@ -1,0 +1,120 @@
+TUNERIX - Codigo fuente (PiP + notificacion de TV)
+Fecha: 17/11/2026
+
+CONTENIDO
+---------
+www\                      Aplicacion web (HTML, CSS, JS) que corre dentro del WebView.
+android\                  Proyecto Android nativo (Capacitor, plugin NativeRadio, PiP y
+                          notificacion de medios de la TV).
+  android\app\src\main\assets\public\
+                          Copia ya sincronizada de www\ (lista para compilar).
+tools\                    Utilidades (stations-to-json.js).
+stations.json             Catalogo de emisoras.
+capacitor.config.json     Configuracion de Capacitor.
+package.json              Dependencias Node del proyecto.
+package-lock.json         Versiones exactas de esas dependencias.
+voltbuilder.json          Configuracion de VoltBuilder.
+LEEME.txt                 Este archivo.
+
+NO SE INCLUYO (para mantener el ZIP liviano)
+--------------------------------------------
+- node_modules\            Se regenera con "npm install".
+- android\.gradle\        Cache de Gradle.
+- android\build\          Artefactos de compilacion.
+- android\app\build\      Artefactos de compilacion y APK intermedio.
+- android\local.properties  Ruta local del SDK (cambia en cada PC).
+- BackUp\ y salida\       Copias/snapshots antiguos, no son el proyecto actual.
+
+REQUISITOS PARA COMPILAR
+------------------------
+- Node.js 20 o superior (recomendado 22).
+- JDK 21. El proyecto compila con source/target 21; Java 17 falla.
+- Android SDK con compileSdk 36 instalado.
+
+PASOS
+-----
+1. Descomprimir el ZIP en una carpeta de trabajo.
+
+2. Instalar dependencias Node:
+       npm install
+
+3. La web ya viene sincronizada en android\app\src\main\assets\public\, asi que
+   se puede compilar directamente. Solo si se edita algo en www\ hay que volver
+   a copiarlo:
+       npx cap copy android
+   (o "npx cap sync android" si ademas se agregaron plugins/dependencias).
+
+4. Crear android\local.properties con la ruta del SDK, por ejemplo:
+       sdk.dir=C\:\\Users\\TU_USUARIO\\AppData\\Local\\Android\\Sdk
+   Tambien se puede definir la variable de entorno ANDROID_HOME.
+
+5. Compilar (PowerShell, desde la carpeta android):
+       $env:JAVA_HOME = "C:\ruta\al\jdk-21"
+       .\gradlew.bat assembleDebug
+
+   El APK queda en:
+       android\app\build\outputs\apk\debug\app-debug.apk
+
+No se incluye ningun APK precompilado en el ZIP: se compila en VoltBuilder o
+localmente con los pasos de arriba.
+
+IMPORTANTE SOBRE www\ Y android\app\src\main\assets\public\
+-------------------------------------------------------------
+android\app\src\main\assets\public\ es la copia sincronizada de www\ que usa el
+WebView. En este ZIP ya esta actualizada con la notificacion de TV. Si se edita
+algo en www\, hay que volver a copiarlo con:
+
+       npx cap copy android
+
+o directamente con:
+
+       npx cap sync android
+
+NOTIFICACION DE MEDIA DE LA TV (nuevo)
+--------------------------------------
+- Al reproducir un canal de TV (HLS o YouTube) aparece una notificacion de medios
+  con el nombre del canal, genero, estado (Conectando / TV en vivo / En pausa) y
+  un icono con el color e inicial del canal.
+- Se muestra en el panel de notificaciones, en la pantalla de bloqueo y en el
+  panel de control de medios de Android.
+- Botones: Reproducir / Pausar y Detener. Los controles vuelven a la app web
+  (evento tunerix:tv-remote) y manejan el mismo reproductor de la TV, tanto HLS
+  como el player embebido de YouTube.
+- La notificacion se mantiene al pausar (para poder reanudar desde el panel) y
+  se retira al cerrar la TV con la ✕, al tocar Detener, al cambiar a radio o al
+  cerrar la app desde "recientes".
+- No se pide el permiso POST_NOTIFICATIONS: al ser una notificacion de sesion de
+  medios esta exenta en Android 13+ (igual que la notificacion de la radio).
+- No se extraen streams de YouTube: se sigue usando el player embebido oficial;
+  la notificacion solo refleja el estado del canal.
+- Pantalla bloqueada: al bloquear con YouTube la notificacion pasa a "En pausa"
+  (nunca a "Conectando"); play vuelve a mostrar reproduciendo al instante y
+  reintenta el player real. Al desbloquear se retoma si venia andando, salvo que
+  el usuario lo haya pausado a proposito. El audio de YouTube puede quedar en
+  pausa con la pantalla apagada (limitacion del player embebido oficial).
+- Al cerrar la ventana del PiP se detiene el servicio y se retira la notificacion:
+  no queda un reproductor huerfano intentando conectar.
+
+CAMBIOS PRINCIPALES DE LA VERSION PiP
+-------------------------------------
+- Entrada automatica al PiP en Android 12+ con setAutoEnterEnabled(true), para
+  que HOME no corte la reproduccion (en Android 8 a 11 se entra explicitamente).
+- sourceRectHint en coordenadas de ventana: la animacion de entrada/salida nace
+  del rectangulo real del video.
+- Salida del PiP con handshake nativo: se mantiene el video a pantalla completa
+  bajo el telon hasta que el WebView ya mide la pantalla completa; recien ahi se
+  vuelve al panel chico, sin el flash de layout fullscreen.
+- Un unico RemoteAction TOGGLE para play/pausa (no depende del icono) y la APK
+  despierta el WebView antes de despachar el toque, para que el boton responda
+  sin tener que mover la ventana flotante.
+- Se respeta la pausa intencional hecha desde el boton del PiP y se evita el
+  handoff de audio HLS durante la transicion de entrada/salida.
+- El boton atras, la pantalla completa, la radio nativa y el resto de la app
+  quedaron sin cambios funcionales.
+
+NOTA
+----
+Para probar los cambios hace falta un dispositivo Android 8.0 o superior
+(idealmente Android 12+). La compilacion de esta version se verifico localmente
+(assembleDebug), pero no se pudo hacer la prueba en vivo de la notificacion ni
+de los controles remotos porque no habia dispositivo ni emulador conectado.

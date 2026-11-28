@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <!-- Tema que Capacitor aplica a la Activity en super.onCreate.
+         Tiene que ser IDÉNTICO al tema de arranque en todo lo que afecta a la
+         ventana: si cambia el fullscreen, el fondo o el modo borde a borde, el
+         sistema re-mide la ventana y aparece el salto/franja. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+
+        <!-- Fondo único del arranque: el mismo que usan la WebView y el splash web.
+             Así no hay ningún frame blanco/gris entre el sistema y Tunerix. -->
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:colorBackground">@color/splash_background</item>
+
+        <!-- La barra de estado queda SIEMPRE visible, igual que en el splash
+             nativo y en el web. Así los iconos del sistema no desaparecen ni
+             parpadean durante la carga: tienen prioridad y no se tocan. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+
+        <!-- Barras negras y sin velo de contraste. En Android 15+ el color de las
+             barras se ignora, pero el velo gris de contraste sí se aplica si no
+             se desactiva; por eso también se apaga desde Java. -->
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+    <!-- Tema de la ventana de arranque (AndroidManifest). Hereda exactamente
+         las mismas propiedades de ventana; values-v31 agrega el splash del
+         sistema Android 12+ sin ícono y sin animación. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="@style/AppTheme.NoActionBar" />
+
+</resources>

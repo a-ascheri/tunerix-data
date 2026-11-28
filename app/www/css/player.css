@@ -1,0 +1,232 @@
+/* BARRA DEL REPRODUCTOR — fluye entre el contenedor de cards y el footer.
+   Con sticky queda visible al scrollear y "para" arriba del footer al llegar al final. */
+.player-bar { 
+    --accent: var(--purple); 
+    
+    position: sticky; 
+    bottom: calc(12px + env(safe-area-inset-bottom)); 
+    z-index: 100; 
+    
+    width: calc(100% - 24px); 
+    max-width: 640px; 
+    
+    margin: 10px auto 10px; 
+    padding: 12px 14px 12px 18px; 
+    display: flex; 
+    align-items: center; 
+    gap: 14px;
+    background: rgba(27, 27, 35, 0.244); 
+    -webkit-backdrop-filter: blur(18px); 
+    backdrop-filter: blur(18px);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); 
+    border-radius: 22px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.284), 0 0 24px color-mix(in srgb, var(--accent) 15%, transparent); 
+    animation: slideUp .35s ease; 
+}
+.eq-bar { height: 22px; flex-shrink: 0; }
+.now { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.now small { font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+#current-station { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-state="playing"] .now small { color: var(--green); }
+body[data-state="error"] .now small { color: var(--red); }
+body[data-state="loading"] .now small { color: var(--accent); }
+.volume { width: 90px; flex-shrink: 0; cursor: pointer; accent-color: var(--accent); }
+
+#play-pause-btn { position: relative; flex-shrink: 0; width: 52px; height: 52px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    color: #0e0e12; background: var(--green); border: none; border-radius: 50%; box-shadow: 0 0 18px rgba(57,255,136,.4); transition: transform .15s, box-shadow .2s; }
+#play-pause-btn:active { transform: scale(.92); }
+#play-pause-btn:focus-visible { outline: 2px solid var(--purple); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { #play-pause-btn:hover { transform: scale(1.08); box-shadow: 0 0 28px rgba(57,255,136,.6); } }
+#play-pause-btn svg { width: 24px; height: 24px; fill: currentColor; grid-area: 1/1; }
+.i-pause, .spinner { display: none; }
+body[data-state="playing"] .i-play, body[data-state="loading"] .i-play { display: none; }
+body[data-state="playing"] .i-pause { display: block; }
+body[data-state="loading"] .spinner { display: block; grid-area: 1/1; }
+.spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(14,14,18,.25); border-top-color: #0e0e12; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } }
+
+/* REPOSO: sin radio elegida — solo el mensaje "Tunerix - Sintonizate".
+   Misma altura mínima para que la barra no salte al pasar a modo completo. */
+body:not([data-player="active"]) .player-bar { justify-content: center; min-height: 76px; }
+body:not([data-player="active"]) .player-bar .eq-bar,
+body:not([data-player="active"]) .player-bar .volume,
+body:not([data-player="active"]) #play-pause-btn { display: none; }
+body:not([data-player="active"]) .now { text-align: center; }
+body:not([data-player="active"]) .now small { display: none; }
+body:not([data-player="active"]) #current-station {
+    color: #2dd4bf; font-weight: 700;   /* mismo tono y resplandor que el logo del header (neon-glow en base.css) */
+    text-shadow: 0 0 10px rgba(45, 212, 191, .55);
+}
+body:not([data-player="active"]) .now { position: relative; }
+body:not([data-player="active"]) .now::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 100%; height: 260%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(45, 212, 191, .10), transparent);
+    z-index: -1;
+    pointer-events: none;
+    will-change: opacity;
+    animation: neon-glow 2.5s infinite alternate ease-in-out;
+}
+
+/* Al arrancar la carga aparece el reproductor completo: pop suave */
+body[data-player="active"] .player-bar .eq-bar,
+body[data-player="active"] .player-bar .volume,
+body[data-player="active"] #play-pause-btn { animation: player-in .32s cubic-bezier(.22,.61,.36,1) backwards; }
+@keyframes player-in { from { opacity: 0; transform: scale(.72); } }
+
+@media (max-width: 600px) { 
+    .volume { display: none; } 
+    .player-bar { 
+        padding: 10px 12px 10px 14px; 
+        width: calc(100% - 24px);
+        margin: 5px auto 0;
+    } 
+}
+
+#track-info { font-size: .8rem; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: opacity .4s ease, transform .4s ease; }
+#track-info.fading { opacity: 0; transform: translateY(4px); }
+#track-info:empty { display: none; }
+
+/* ================================
+   TV EN VIVO — panel de video (js/tv-panel.js)
+   Flota fijo ENCIMA de la barra del reproductor; tv-panel.js mide la barra y fija `bottom`,
+   así la distancia es siempre la misma. Pantalla completa y ✕ van FUERA del video.
+================================ */
+.tv-video-wrap {
+    --tv-accent: var(--purple);
+    position: fixed;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    bottom: 100px;                         /* valor inicial: tv-panel.js lo recalcula */
+    z-index: 90;
+    width: calc(100% - 24px);
+    max-width: 640px;
+    animation: tv-in .3s ease;
+}
+
+.tv-video-wrap.settled { animation: none; }
+
+@keyframes tv-in { from { opacity: 0; transform: translateY(24px); } }
+
+.tv-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border: 1px solid rgba(124, 92, 255, .5);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.284), 0 0 24px rgba(124, 92, 255, .15);
+}
+.tv-video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.tv-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* Botones fuera del video: arriba a la derecha del marco */
+.tv-controls { position: absolute; right: 2px; bottom: calc(100% + 8px); display: flex; gap: 8px; z-index: 3; }
+.tv-ctl {
+    width: 38px; height: 38px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    color: #fff; background: rgba(11, 11, 18, .72);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%;
+}
+.tv-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tv-ctl:active { transform: scale(.92); }
+.tv-ctl .i-fs-off, .tv-ctl.on .i-fs-on { display: none; }
+.tv-ctl.on .i-fs-off { display: block; }
+
+/* Carga: spinner propio mientras el canal todavía no arrancó (tapa el ▶ de YouTube) */
+.tv-loading {
+    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+    background: #000; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+.tv-spinner {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid color-mix(in srgb, var(--tv-accent) 25%, transparent);
+    border-top-color: var(--tv-accent);
+    animation: spin .8s linear infinite;
+}
+.tv-video-wrap[data-state="loading"][data-started="0"]:not(.reveal) .tv-loading { opacity: 1; }
+.tv-video-wrap[data-state="loading"][data-started="0"]:not(.reveal) #yt-player { opacity: 0; }
+
+/* Pantalla completa (la APK gira a horizontal mientras dura) */
+body.tv-fs { overflow: hidden; }
+.tv-video-wrap.is-fs {
+    inset: 0; bottom: 0; width: 100%; max-width: none; margin: 0; z-index: 300; background: #000; animation: none;
+}
+.tv-video-wrap.is-fs .tv-frame { position: absolute; inset: 0; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
+
+/* En FS los botones van apilados VERTICALMENTE al costado derecho, a media altura:
+   cerrar (✕) arriba y minimizar debajo. Aparecen con un toque en pantalla (capa
+   .tv-tap-catch + js/tv-panel.js) y se esconden solos a los 3s y medio. */
+.tv-video-wrap.is-fs .tv-controls {
+    top: 50%; right: calc(14px + env(safe-area-inset-right)); bottom: auto;
+    transform: translateY(-50%);
+    flex-direction: column-reverse;   /* DOM: [fs=minimizar, ✕=cerrar] → queda ✕ arriba, minimizar debajo */
+    gap: 12px;
+    opacity: 1;
+    transition: opacity .22s ease;
+}
+/* Escondidos: en verde/transparente pero sin recibir toques (la capa de toques sigue activa) */
+.tv-video-wrap.is-fs.tv-ctl-hide .tv-controls { opacity: 0; pointer-events: none; }
+
+/* ================================
+   PICTURE-IN-PICTURE — la ventana flotante de Android (HOME con TV andando)
+   La ventana PiP muestra TODA la actividad escalada, así que la web esconde TODO
+   lo demás (selector negativo: cualquier hijo directo del body que no sea el
+   panel o el telón) y deja únicamente el video ocupando la ventana completa.
+   Se usa visibility (no display) para conservar el layout y el scroll de la
+   página: al entrar/salir no se recompone todo ni salta el video.
+   Adentro quedan operables los controles del sistema (expandir / ✕).
+   js/tv-panel.js escucha tunerixPip, mantiene .tv-pip hasta que la APK avisa
+   tunerixPipReady y recién entonces vuelve al panel chico bajo el telón.
+================================ */
+body.tv-pip { overflow: hidden; background: #000; }
+body.tv-pip > :not(.tv-video-wrap):not(.tv-veil) { visibility: hidden !important; pointer-events: none !important; }
+body.tv-pip .tv-controls { display: none !important; }   /* la ventana ya trae sus controles del sistema */
+body.tv-pip .tv-video-wrap {
+    top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+    width: 100% !important; max-width: none !important; margin: 0 !important;
+    z-index: 300; background: #000; animation: none;
+}
+body.tv-pip .tv-video-wrap .tv-frame {
+    position: absolute; inset: 0; aspect-ratio: auto;
+    border: 0; border-radius: 0; box-shadow: none;
+}
+
+/* ================================
+   TELÓN DE TRANSICIÓN — "EL TV SE APAGA Y SE PRENDE"
+   En cada cambio (FS ↔ panel chico, y el cierre) la app se apaga como un televisor:
+   baja a negro con un fundido suave (0,22 s), todo el cambio pasa mientras está
+   apagada (giro, reacomodo, iframe re-escalándose…), y cuando el diseño ya quedó
+   armado prende desde el negro con otro fundido pausado (0,45 s). Nunca hay un
+   efecto de rotación visible: se apaga → cambia → se prende.
+   js/tv-panel.js maneja la secuencia completa (veilDown → tocar layout → esperar
+   el giro → reproyectar el fondo → veilUp). Sin blur a propósito: en el WebView
+   el filtro de desenfoque a pantalla completa mataba la fluidez.
+================================ */
+.tv-veil {
+    position: fixed; inset: 0; z-index: 400; pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(120% 80% at 50% 0%, rgba(124, 92, 255, .10), transparent 60%),
+                linear-gradient(180deg, rgba(12, 11, 18, 1) 0%, rgba(5, 5, 8, 1) 70%, rgba(3, 3, 4, 1) 100%);
+    transition: opacity .45s cubic-bezier(.25, .6, .3, 1);
+    will-change: opacity;
+}
+.tv-veil.flash { transition: opacity .22s cubic-bezier(.55, .06, .68, .19); opacity: 1; }   /* APAGADO: suave y firme */
+.tv-veil.out { transition: opacity .45s cubic-bezier(.25, .6, .3, 1); opacity: 0; }         /* PRENDIDO: el brillo vuelve */
+
+/* Capa de toques en pantalla completa: SOLO está activa cuando los botones están
+   ESCONDIDOS — el toque sobre la pantalla trae los botones (ese toque se lo absorbe
+   la capa). Con los botones a la vista la capa NO captura nada: todos los toques
+   van a YouTube (barra de controles, pausa, gestos, calidad…), como debe ser. */
+.tv-tap-catch { position: absolute; inset: 0; z-index: 2; display: none; pointer-events: none; }
+.tv-video-wrap.is-fs.tv-ctl-hide .tv-tap-catch { display: block; pointer-events: auto; }
+
+/* Cierre suave del panel: 0,2 s de desvanecido en vez de borrarlo de golpe.
+   Ya no hay parpadeo al cerrar el reproductor (ni en chico ni en fullscreen). */
+.tv-video-wrap.closing { pointer-events: none; opacity: 0; transition: opacity .2s ease; will-change: opacity; }

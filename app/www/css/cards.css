@@ -1,0 +1,249 @@
+/* TARJETAS DE EMISORA (cada una usa su propio --accent) */
+
+/* =========================
+   CONTENEDOR CAJA CON SOMBRA
+========================= */
+.grid-radios {
+    /* leve separación del borde de la pantalla (y de las muescas/barras en el celu) */
+    width: calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-width: 900px;
+    margin: 20px auto 0;
+    padding: 20px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    align-content: start;
+    gap: 20px;
+    
+    /* REDUCIDO A LA MITAD: era 40px, ahora 20px */
+    margin-bottom: 20px; 
+
+    background: linear-gradient(150deg, rgba(43,43,54,.55), rgba(28,28,36,.75));
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 24px;
+    /* Sin backdrop-filter: desenfocar un contenedor de miles de px de alto detrás de 30+ cards
+       se recalculaba en cada frame de scroll y casi no se notaba (detrás hay un fondo oscuro liso). */
+    box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset,
+        0 0 40px rgba(187, 92, 255, 0.06);
+}
+
+.empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 0;
+}
+
+/* =========================
+   TARJETA
+========================= */
+.radio-card {
+    --accent: var(--purple);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    /* Las cards fuera de pantalla no se maquetan ni se pintan hasta que se acercan */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 230px;
+    background: linear-gradient(150deg, #2b2b36, #1c1c24 75%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.radio-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .6;
+    transition: opacity .2s;
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%);
+}
+.radio-card::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 15%;
+    width: 70%;
+    height: 3px;
+    pointer-events: none;
+    background: var(--accent);
+    box-shadow: 0 0 14px var(--accent);
+    transform: scaleX(.25);
+    opacity: .5;
+    transition: .25s;
+}
+
+.card-main {
+    width: 100%;
+    min-height: 230px;
+    padding: 52px 14px 18px;
+    color: var(--text);
+    font: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    -webkit-tap-highlight-color: transparent;
+}
+.card-main:focus-visible,
+.fav-btn:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: -4px;
+    border-radius: 18px;
+}
+
+.freq {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 10;
+    padding: 3px 9px;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 999px;
+}
+
+.icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: clamp(65px, 16vw, 85px);
+    filter: drop-shadow(0 0 14px var(--accent));
+    transition: transform .25s;
+}
+
+.icon img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 14px;
+    user-select: none;
+}
+
+.name {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-align: center;
+    width: 100%;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.genre {
+    font-size: .75rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    text-align: center;
+    margin-top: -4px;
+}
+
+.fav-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+    width: 38px;
+    height: 38px;
+    font-size: 1.3rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: .2s;
+}
+.fav-btn.on {
+    color: #ffd23f;
+    text-shadow: 0 0 10px rgba(255,210,63,.6);
+}
+.fav-btn:active { transform: scale(.85); }
+
+@media (hover: hover) and (pointer: fine) {
+    .radio-card:hover {
+        transform: translateY(-6px);
+        border-color: var(--accent);
+        box-shadow: 0 16px 34px rgba(0,0,0,.35), 0 0 22px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+    .radio-card:hover::before { opacity: 1; }
+    .radio-card:hover::after { transform: scaleX(1); opacity: 1; }
+    .radio-card:hover .icon { transform: scale(1.08); }
+}
+
+.radio-card.active {
+    border-color: var(--green);
+    box-shadow: 0 0 24px rgba(57,255,136,.14);
+}
+.radio-card.active::after {
+    background: var(--green);
+    box-shadow: 0 0 14px var(--green);
+    transform: scaleX(1);
+    opacity: 1;
+}
+
+.eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 14px;
+}
+/* Barras del ecualizador: se animan con transform (compositor), no con height (layout en cada frame) */
+.eq i {
+    display: block;
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    transform: scaleY(.25);
+    transform-origin: bottom;
+}
+.card-main .eq {
+    opacity: 0;
+    transition: opacity .3s;
+}
+.radio-card.is-playing .eq { opacity: 1; }
+.radio-card.is-playing .eq i,
+body[data-state="playing"] .eq-bar i {
+    animation: bounce var(--eq-speed) ease-in-out infinite;
+    will-change: transform;
+}
+.eq i:nth-child(2) { animation-delay: calc(var(--eq-speed) * -.35) !important; }
+.eq i:nth-child(3) { animation-delay: calc(var(--eq-speed) * -.7) !important; }
+.eq i:nth-child(4) { animation-delay: calc(var(--eq-speed) * -.2) !important; }
+@keyframes bounce {
+    0%, 100% { transform: scaleY(.2); }
+    50% { transform: scaleY(1); }
+}
+
+@media (max-width: 600px) {
+    .grid-radios {
+        padding: 14px;
+        margin: 14px auto 20px; /* Mantiene el margen extra abajo reducido */
+        border-radius: 18px;
+        gap: 14px;
+    }
+    .card-main { min-height: 200px; padding: 48px 12px 14px; }
+    .name { font-size: 1.02rem; }
+    .radio-card { border-radius: 16px; }
+}
+@media (min-width: 900px) {
+    .grid-radios { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}

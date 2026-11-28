@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Micrófono blanco del splash. Se dibuja centrado sobre el fondo oscuro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,30 C48.5,30 45,33.8 45,39 L45,55 C45,60.2 48.5,64 54,64 C59.5,64 63,60.2 63,55 L63,39 C63,33.8 59.5,30 54,30 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36,54 L36,56 C36,65.9 44.1,74 54,74 C63.9,74 72,65.9 72,56 L72,54"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,74 L54,82 M44,82 L64,82"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,103 @@
+/* ============================================================
+   ANIMACIONES — rápidas en el celu, con tasa ajustable acá.
+   (prefers-reduced-motion las anula en base.css, PERO abajo
+   volvemos a permitir las de entrada de una sola pasada, así
+   el navegador no las "salta" a secas.)
+   ============================================================ */
+:root {
+    --anim-in: .45s;      /* duración de las entradas */
+    --anim-step: 60ms;    /* escalón entre cards */
+    --anim-max: 10;       /* máx de escalones (10×60=600ms de tope) */
+}
+
+/* 1) Entrada de toda la app: el conjunto sube y aparece de una vez.
+   Se animan los bloques (no el body, para no romper los position:fixed). */
+header, .player-bar, .site-footer {
+    animation: app-in var(--anim-in) ease-out backwards;
+}
+@keyframes app-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 2) Entrada escalonada de cada card (solo cuando la lista se arma de
+   cero: al abrir la app o al cambiar de tab — no al marcar favorita). */
+.grid-radios.animate-in .radio-card {
+    animation: card-in var(--anim-in) cubic-bezier(.22, .61, .36, 1) backwards;
+    animation-delay: calc(min(var(--i, 0), var(--anim-max)) * var(--anim-step));
+}
+@keyframes card-in {
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 3) Radio cargando: la card activa respira (borde + halo) y su logo pulsa. */
+.radio-card.is-loading {
+    border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    animation: card-breathe 1.15s ease-in-out infinite;
+}
+.radio-card.is-loading .icon {
+    animation: icon-pulse 1.15s ease-in-out infinite;
+}
+@keyframes card-breathe {
+    0%, 100% { box-shadow: 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+    50%      { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 32%, transparent); }
+}
+@keyframes icon-pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.08); }
+}
+
+/* 4) Texto de estado "Cargando…" parpadeo suave en la barra del reproductor. */
+body[data-state="loading"] .now small {
+    animation: soft-blink 1.1s ease-in-out infinite;
+}
+@keyframes soft-blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: .55; }
+}
+
+/* ------------------------------------------------------------
+   RENDIMIENTO EN PANTALLAS TÁCTILES (celular / WebView de la app)
+   El desenfoque de fondo (backdrop-filter) se recalcula en cada frame
+   mientras las cards pasan por debajo: es lo más caro de todo el CSS.
+   En táctiles se reemplaza por fondos más opacos (se ven casi igual).
+   En escritorio (mouse) se conserva el vidrio esmerilado.
+   ------------------------------------------------------------ */
+@media (hover: none), (pointer: coarse) {
+    /* Blur reactivado a pedido: header, player y la barra de tabs (dentro del header)
+       usan el de base.css / player.css. El menú de país sigue sin blur (más opaco). */
+    .region-menu {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .region-menu { background: rgba(27, 27, 35, .99); }
+}
+
+/* ------------------------------------------------------------
+   REDUCED MOTION: las entradas de una pasada SÍ se animan
+   (movimiento mínimo, más suave); lo infinito sigue desactivado.
+   Con !important gana al bloqueo global de base.css.
+   ------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    header, .player-bar, .site-footer {
+        animation: app-in var(--anim-in) ease-out backwards !important;
+    }
+    .grid-radios.animate-in .radio-card {
+        animation: card-in var(--anim-in) cubic-bezier(.22, .61, .36, 1) backwards !important;
+        animation-delay: calc(min(var(--i, 0), var(--anim-max)) * var(--anim-step)) !important;
+    }
+    @keyframes app-in {
+        from { opacity: 0; transform: translateY(4px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes card-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    body[data-player="active"] .player-bar .eq-bar,
+    body[data-player="active"] .player-bar .volume,
+    body[data-player="active"] #play-pause-btn {
+        animation: player-in .32s cubic-bezier(.22, .61, .36, 1) backwards !important;
+    }
+}

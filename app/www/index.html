@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es" class="splash-open">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tunerix</title>
+    <!-- No enviar Referer: algunos servidores de streaming bloquean pedidos que vienen de otro sitio -->
+    <meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/cards.css">
+    <link rel="stylesheet" href="css/player.css">
+    <link rel="stylesheet" href="css/motion.css">
+    <link rel="stylesheet" href="css/splash.css">
+</head>
+<body>
+    <!-- Pantalla de carga: arranca en negro puro (sin nada). js/splash.js se encarga
+         de mostrar el micrófono + "Tunerix" después y luego desvanecer hacia la app. -->
+    <div id="app-splash" class="app-splash" aria-hidden="true">
+        <img class="splash-brand-mic" src="img/microfono.svg" alt="">
+        <div class="splash-brand-text" aria-label="Tunerix">Tunerix</div>
+    </div>
+
+    <!-- CAMBIO: Imagen de fondo fija -->
+    <img src="img/microfono.svg" class="bg-watermark" alt="">
+
+    <header>
+        <h1>
+            <img src="img/logo.svg" alt="Tunerix" class="logo-svg">
+        </h1>
+        <div class="eyebrow-row">
+            <!-- Indicador de radios: se enciende en Todas/FM/AM/Online y vuelve a Todas al tocarlo -->
+            <button id="radio-btn" class="radio-btn header-side-btn" type="button" title="Radios" aria-label="Radios">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+                    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"></path>
+                </svg>
+            </button>
+            <p class="eyebrow"><span class="live-dot"></span> <span data-i18n="live">En vivo</span></p>
+            <!-- Botón TV: atajo directo a la pestaña de televisión -->
+            <button id="tv-btn" class="tv-btn header-side-btn" type="button" title="TV" aria-label="TV" data-i18n-label="tab.tv">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2.5" y="5" width="19" height="13.5" rx="2.5"></rect>
+                    <path d="M8 2.5 12 5.6 16 2.5"></path>
+                </svg>
+            </button>
+        </div>
+        <!-- Tabs dentro del header + lupa de búsqueda (misma píldora de vidrio) -->
+        <nav class="tabs tabs-in-header" id="tabs">
+        <button id="region-btn" class="region-btn" aria-haspopup="listbox" aria-expanded="false" title="Elegir país" data-i18n-title="region.pick">
+            <span class="region-label" data-i18n="region">País</span><span class="flag" id="region-flag"></span>
+        </button>
+        <span class="tabs-divider region-divider" aria-hidden="true"></span>
+        <button class="tab active" data-view="all" data-i18n="tab.all">Todas</button>
+        <button class="tab" data-view="fm" data-i18n="tab.fm">FM</button>
+        <button class="tab" data-view="am" data-i18n="tab.am">AM</button>
+        <button class="tab" data-view="online" data-i18n="tab.online">Online</button>
+        <button class="tab" data-view="tv" data-i18n="tab.tv">TV</button>
+        <button class="tab" data-view="favorites" data-i18n="tab.fav">★ Favoritas</button>
+        <span class="tabs-divider" aria-hidden="true"></span>
+        <button id="search-toggle" class="search-toggle" aria-label="Buscar radio" title="Buscar radio" aria-expanded="false"
+                data-i18n-label="search" data-i18n-title="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5"></path>
+            </svg>
+        </button>
+        <button id="lang-btn" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" title="Elegir idioma" data-i18n-title="lang.pick">
+            <svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"></path>
+            </svg>
+            <span class="lang-label" data-i18n="lang">Idioma</span>
+        </button>
+        <div id="search-box" class="search-box">
+            <svg class="lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20 20l-3.5-3.5"></path>
+            </svg>
+            <input id="search-input" type="text" placeholder="Buscar radio…" inputmode="search"
+                   autocomplete="off" spellcheck="false" aria-label="Buscar radio"
+                   data-i18n-ph="search.ph" data-i18n-label="search">
+            <button id="search-close" class="search-close" aria-label="Cerrar búsqueda" title="Cerrar búsqueda"
+                    data-i18n-label="search.close" data-i18n-title="search.close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+            </button>
+        </div>
+        </nav>
+    </header>
+
+    <!-- Listas de país e idioma: fuera del header porque su backdrop-filter rompe el position:fixed de los hijos -->
+    <div id="region-menu" class="region-menu hidden" role="listbox" aria-label="País" data-i18n-label="region"></div>
+    <div id="lang-menu" class="region-menu hidden" role="listbox" aria-label="Idioma" data-i18n-label="lang"></div>
+
+    <main id="grid" class="grid-radios"></main>
+
+    <audio id="audio-player" preload="none"></audio>
+
+    <!-- Panel de TV (js/tv-panel.js): el <video> de HLS y el <div> del iframe de YouTube comparten el marco.
+         Los botones quedan FUERA del video: pantalla completa y ✕ (cancela aunque esté cargando). -->
+    <div id="tv-video-wrap" class="tv-video-wrap hidden" aria-hidden="true" data-state="idle" data-started="0">
+        <div class="tv-controls">
+            <button id="tv-fs-btn" class="tv-ctl" type="button" aria-label="Pantalla completa">
+                <svg class="i-fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                <svg class="i-fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+            </button>
+            <button id="tv-video-close" class="tv-ctl" type="button" aria-label="Cerrar la TV">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div class="tv-frame">
+            <video id="video-player" class="tv-video" playsinline></video>
+            <div id="yt-player" class="tv-video hidden" aria-hidden="true"></div>
+            <div class="tv-loading" aria-hidden="true"><span class="tv-spinner"></span></div>
+            <!-- Cuando los botones de FS están escondidos, esta capa toma EL toque que trae de vuelta
+                 los botones (js/tv-panel.js). Con los botones visibles no captura nada: YouTube queda
+                 operativo (barra, pausa, gestos). En el panel chico tampoco existe. -->
+            <div class="tv-tap-catch" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <!-- Telón de transición (js/tv-panel.js): la app se apaga a negro en cada cambio de
+         pantalla y se vuelve a prender cuando todo quedó rearmado — sin rotación a la vista. -->
+    <div id="tv-veil" class="tv-veil" aria-hidden="true"></div>
+
+    <div id="player-bar" class="player-bar">
+        <span class="eq eq-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <div class="now">
+            <small id="status-label">Listo</small>
+            <span id="current-station">Tunerix - Sintonizate</span>
+            <span id="track-info"></span>
+        </div>
+        <input id="volume" class="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volumen" data-i18n-label="volume">
+        <button id="play-pause-btn" aria-label="Play / Pausa" data-i18n-label="playpause">
+            <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            <span class="spinner"></span>
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <span class="brand">TuneriX</span>
+        <span class="tagline" data-i18n="tagline">Tus radio sin pausas</span>
+    </footer>
+
+    <!-- Medir el header (que incluye las tabs) y setear CSS vars de compensación -->
+    <script>
+      (function () {
+        var header = document.querySelector('header');
+        var nav = document.getElementById('tabs');
+        var root = document.documentElement;
+        var lastH = -1, lastGap = -1;
+        function update() {
+          if (!header) return;
+          var hr = header.getBoundingClientRect();
+          var hH = hr.height;
+          if (!hH) return;
+          /* Aire entre la barra de tabs y el borde inferior del header.
+             Ese mismo aire se replica entre el header y el contenedor de cards. */
+          var gap = nav ? hr.bottom - nav.getBoundingClientRect().bottom : 10;
+          if (gap < 0) gap = 0;
+          if (Math.abs(hH - lastH) < 0.5 && Math.abs(gap - lastGap) < 0.5) return;
+          lastH = hH;
+          lastGap = gap;
+          root.style.setProperty('--header-h', hH + 'px');
+          root.style.setProperty('--header-tabs-h', (hH + gap) + 'px');
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', update);
+        } else {
+          update();
+        }
+        // Re-medir si cambia layout (rotación, teclado, tabs compactas, búsqueda, etc.)
+        window.addEventListener('resize', update);
+        window.addEventListener('load', update);
+        window.addEventListener('orientationchange', function () { setTimeout(update, 100); });
+        // fitTabs()/la búsqueda cambian el alto del header: ResizeObserver mantiene el offset exacto
+        if (window.ResizeObserver && header) {
+          try { new ResizeObserver(update).observe(header); } catch (e) {}
+        }
+      })();
+    </script>
+
+    <script src="js/data/stations.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/data/catalog.js"></script>
+    <script src="js/remote-stations.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/vendor/hls.min.js"></script>
+    <script src="js/nowplaying.js"></script>
+    <script src="js/tv-resolvers.js"></script>
+    <script src="js/youtube-player.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/tv-panel.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/splash.js"></script>
+</body>
+</html>

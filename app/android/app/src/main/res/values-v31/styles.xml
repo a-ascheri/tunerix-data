@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Android 12+: el sistema dibuja su propio splash antes de la primera
+         frame de la app. Lo dejamos exactamente igual que la pantalla negra
+         nativa y que el splash web: mismo fondo, sin ícono ni animación.
+         Así no hay ningún salto ni franja entre las tres etapas. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="@style/AppTheme.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_blank</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+
+</resources>

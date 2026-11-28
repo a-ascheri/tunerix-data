@@ -1,0 +1,44 @@
+LOGOS DE EMISORAS
+=================
+Poné acá la imagen de cada radio con el MISMO nombre que su id en js/data/stations.js:
+
+  aspen.png             → Aspen FM 102.3
+  blue.png              → Blue FM 100.7
+  metro.png             → Metro FM 95.1
+  rockpop.png           → Rock & Pop FM 95.9
+  la100.png             → La 100 FM 99.9
+  mucharadio.png        → Mucha Radio FM 97.1
+  infobae.png           → Infobae FM 97.1
+  delta.png             → Delta FM 90.3
+  urbana.png            → Urbana Play FM 104.3
+  los40.png             → Los 40 FM 105.5
+  dsports.png           → D Sports FM 103.1
+  now.png               → Now FM 97.9
+  latina.png            → Latina FM 101.1
+  malena.png            → Malena FM 89.1
+  arpeggio.png          → Arpeggio FM 89.5
+  vorterix.png          → Vorterix FM 92.1
+  latribu.png           → La Tribu FM 88.7
+  la2x4.png             → La 2x4 FM 92.7
+  cadena3.png           → Cadena 3 FM 100.5
+  mitre.png             → Mitre AM 790
+  continental.png       → Continental AM 590
+  rivadavia.png         → Rivadavia AM 630
+  am750.png             → La 750 AM 750
+  lared.png             → La Red AM 910
+  cnn.png               → CNN Radio AM 950
+  la990.png             → La 990 AM 990
+  nacional.png          → Nacional AM 870
+  nacclasica.png        → Nac. Clásica FM 96.7
+  nacfolk.png           → Nac. Folklórica FM 98.7
+  futurock.png          → FutuRock Online
+  vale.png              → Vale FM 97.5
+  disney.png            → Radio Disney FM
+  radio10.png           → Radio 10 AM 710
+  destape.png           → El Destape AM 1070
+  wonder.png            → Wonder 80s Online
+
+Formatos aceptados: png, webp, jpg, jpeg, svg (en ese orden de prioridad).
+Recomendado: cuadradas, 256x256 px o más.
+Si existe un .png, reemplaza al .svg de ejemplo. Si no hay ninguna imagen, se muestra el emoji.
+Para usar otro nombre/ruta, agregá  logo: "img/stations/miarchivo.png"  en la emisora.
