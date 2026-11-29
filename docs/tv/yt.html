@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!--
+  Reproductor de YouTube para Tunerix en Samsung Tizen TV.
+  La app de la TV corre en file:// y YouTube rechaza esos embeds (error 153: sin Referer).
+  Esta página se publica con GitHub Pages (https) y la app la carga en un iframe:
+    https://<usuario>.github.io/tunerix-data/tv/yt.html#v=<videoId>
+  Protocolo con la app (postMessage, JSON):
+    app  → página: {cmd:'play'|'pause'|'load'|'volume', id?, v?}
+    página → app : {ev:'ready'|'state'|'error', data?, title?, author?}
+-->
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Tunerix YouTube</title>
+    <style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } #p { width: 100%; height: 100%; }</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+(function () {
+    'use strict';
+    var VID_OK = /^[A-Za-z0-9_-]{11}$/;
+    var parentWin = window.parent;
+    var player = null;
+
+    function up(msg) { try { parentWin.postMessage(JSON.stringify(msg), '*'); } catch (e) {} }
+
+    var m = /[#&]v=([A-Za-z0-9_-]{11})/.exec(location.hash);
+    var videoId = m ? m[1] : '';
+
+    var tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = function () { up({ ev: 'error', data: -1 }); };
+    document.head.appendChild(tag);
+
+    window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player('p', {
+            width: '100%', height: '100%', videoId: videoId,
+            playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, disablekb: 1 },
+            events: {
+                onReady: function () { up({ ev: 'ready' }); },
+                onStateChange: function (e) {
+                    var d = {};
+                    try { d = player.getVideoData() || {}; } catch (_) {}
+                    up({ ev: 'state', data: e.data, title: d.title || '', author: d.author || '' });
+                },
+                onError: function (e) { up({ ev: 'error', data: e.data }); }
+            }
+        });
+    };
+
+    window.addEventListener('message', function (e) {
+        if (e.source !== parentWin || !player) return;   // solo órdenes de la app que nos contiene
+        var c;
+        try { c = JSON.parse(e.data); } catch (_) { return; }
+        if (!c || typeof c.cmd !== 'string') return;
+        try {
+            if (c.cmd === 'play') player.playVideo();
+            else if (c.cmd === 'pause') player.pauseVideo();
+            else if (c.cmd === 'load' && VID_OK.test(String(c.id))) player.loadVideoById(c.id);
+            else if (c.cmd === 'volume') player.setVolume(Math.max(0, Math.min(100, Number(c.v) || 0)));
+        } catch (_) {}
+    });
+})();
+</script>
+</body>
+</html>
