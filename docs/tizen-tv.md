@@ -351,6 +351,21 @@ docs/tv/
 en flexbox, `aspect-ratio`, `backdrop-filter` ni `:focus-visible`. Por eso la UI
 móvil se veía rota en la TV y la interfaz `tv-ui` está escrita sin nada de eso.
 
+**Rendimiento (medido en la TV de prueba):** el procesador de la TV es muy lento
+para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
+radiales de pantalla completa, sombras difusas y tarjetas que se agrandan con
+animación, cada flecha tardaba hasta **1,5 s** en dibujarse. Sin esos efectos,
+el peor cuadro baja a unos **30–70 ms**. Reglas para tocar `tv.css` y `tv-app.js`:
+
+- Nada de `radial-gradient` grandes, `box-shadow` con blur ni `text-shadow`.
+- Nada de `transform: scale()` animado en las tarjetas; el foco es un borde.
+- Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
+- No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
+- Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
+  cuando el foco se queda quieto.
+- Las flechas repetidas se descartan mientras la TV no terminó de dibujar el
+  movimiento anterior. Así no se arma una cola de movimientos atrasados.
+
 **Controles:**
 
 | Pantalla | Tecla | Acción |

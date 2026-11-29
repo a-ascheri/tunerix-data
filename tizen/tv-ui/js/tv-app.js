@@ -248,23 +248,24 @@
                 return c;
             });
             row.appendChild(track);
-            r.el = row; r.track = track;
+            r.el = row; r.track = track; r.x = null;
+            row.style.height = rowHeight(r) + 'px';
             wrap.appendChild(row);
         });
         if (rowIdx >= rows.length) rowIdx = Math.max(0, rows.length - 1);
+        lastY = null;
         markPlaying();
     }
 
     function rowHeight(r) { return r.square ? 440 : 410; }
+    var lastY = null;
     function layoutRows() {
         var y = 0;
         for (var i = 0; i < rowIdx && i < rows.length; i++) y += rowHeight(rows[i]);
-        $('rows').style.transform = 'translateY(' + (-y) + 'px)';
-        rows.forEach(function (r, i) {
-            r.el.style.height = rowHeight(r) + 'px';
-            var step = (r.square ? 260 : 400) + 28;
-            r.track.style.transform = 'translateX(' + (-r.col * step) + 'px)';
-            r.el.classList.toggle('dim', i < rowIdx);
+        if (y !== lastY) { $('rows').style.transform = 'translate3d(0,' + (-y) + 'px,0)'; lastY = y; }
+        rows.forEach(function (r) {
+            var x = -r.col * ((r.square ? 260 : 400) + 28);
+            if (r.x !== x) { r.track.style.transform = 'translate3d(' + x + 'px,0,0)'; r.x = x; }
         });
     }
 
@@ -318,9 +319,15 @@
         });
         setBackdrop(s);
     }
+    // El spotlight repinta media pantalla: se actualiza recién cuando el foco se queda quieto.
+    var spotT = 0, spotWanted = null;
+    function scheduleSpot(s) {
+        spotWanted = s;
+        clearTimeout(spotT);
+        if (spotStation === s) return;
+        spotT = setTimeout(function () { if (spotWanted !== spotStation) renderSpot(spotWanted); }, 350);
+    }
     function setBackdrop(s) {
-        var accent = (s && s.accent) || '#bb5cff';
-        document.querySelector('.backdrop-glow').style.background = 'radial-gradient(closest-side,' + accent + ', transparent 72%)';
         var logo = document.querySelector('.backdrop-logo');
         logo.style.backgroundImage = '';
         if (s) logoUrl(s, function (url) { if (spotStation === s && url) logo.style.backgroundImage = 'url("' + url + '")'; });
@@ -347,9 +354,11 @@
             if (!r) { zone = 'side'; return refreshFocus(); }
             layoutRows();
             setFocusEl(r.cards[r.col]);
-            if (spotStation !== r.items[r.col]) renderSpot(r.items[r.col]);
+            scheduleSpot(r.items[r.col]);
         } else if (zone === 'spot') {
             layoutRows();
+            var fs = focusedStation();
+            if (fs && spotStation !== fs) { clearTimeout(spotT); renderSpot(fs); }
             var btns = $('spot-actions').children;
             if (!btns.length) { zone = rows.length ? 'rows' : 'side'; return refreshFocus(); }
             if (spotIdx >= btns.length) spotIdx = btns.length - 1;
@@ -748,9 +757,21 @@
     }
     function isPlayKey(c) { return c === KEY.PLAYPAUSE || c === KEY.PLAY || c === KEY.PAUSE; }
 
+    var frameBusy = false, busyT = 0;
+    function markBusy() {
+        frameBusy = true;
+        clearTimeout(busyT);
+        busyT = setTimeout(function () { frameBusy = false; }, 150);   // tope por si el navegador no dibuja
+        requestAnimationFrame(function () { requestAnimationFrame(function () { frameBusy = false; }); });
+    }
     document.addEventListener('keydown', function (e) {
         var code = e.keyCode;
         if ([KEY.LEFT, KEY.UP, KEY.RIGHT, KEY.DOWN, KEY.ENTER, KEY.BACK, KEY.BACKSPACE].indexOf(code) >= 0) e.preventDefault();
+        // Flechas: si la TV todavía no terminó de dibujar el movimiento anterior, se descarta
+        // (así mantener apretada una flecha no deja una cola de movimientos atrasados).
+        var arrow = code >= 37 && code <= 40;
+        if (arrow && frameBusy) return;
+        if (arrow) markBusy();
 
         // Teclas de reproducción: funcionan en cualquier pantalla
         if (isPlayKey(code)) {
@@ -911,7 +932,7 @@
     // Acceso para diagnóstico (consola / build de prueba)
     window.TunerixTV = {
         player: player,
-        state: function () { return { zone: zone, section: section, region: region, playerState: playerState, current: current() && current().id }; },
+        state: function () { var f = focusedStation(); return { zone: zone, section: section, region: region, row: rowIdx, col: rows[rowIdx] ? rows[rowIdx].col : -1, focus: f && f.id, playerState: playerState, current: current() && current().id }; },
         open: function (id) { var s = activeById(id); if (s) play(s); return !!s; },
     };
 })();
