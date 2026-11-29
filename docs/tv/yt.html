@@ -5,8 +5,10 @@
   Esta página se publica con GitHub Pages (https) y la app la carga en un iframe:
     https://<usuario>.github.io/tunerix-data/tv/yt.html#v=<videoId>
   Protocolo con la app (postMessage, JSON):
-    app  → página: {cmd:'play'|'pause'|'load'|'volume', id?, v?}
-    página → app : {ev:'ready'|'state'|'error', data?, title?, author?}
+    app  → página: {cmd:'play'|'pause'|'load'|'volume'|'unmute', id?, v?}
+    página → app : {ev:'ready'|'state'|'error'|'muted'|'diag', data?, title?, author?, msg?}
+  Si el video no arranca en 8 s se reintenta silenciado (autoplay de Chrome 69 en la TV)
+  y después se intenta activar el sonido; 'diag' informa qué pasó.
 -->
 <html lang="es">
 <head>
@@ -24,11 +26,98 @@
     var VID_OK = /^[A-Za-z0-9_-]{11}$/;
     var parentWin = window.parent;
     var player = null;
+    var state = -1;
+    var watchT = 0;
+    var mutedByUs = false;      // lo silenciamos nosotros para poder arrancar
+    var unmuteTried = false;
+    var autoplayBlocked = null; // resultado de la prueba de autoplay (null = sin dato)
+    var lastTime = -1, progressT = 0;
 
     function up(msg) { try { parentWin.postMessage(JSON.stringify(msg), '*'); } catch (e) {} }
+    function diag(msg) { up({ ev: 'diag', msg: String(msg).slice(0, 300) }); }
 
     var m = /[#&]v=([A-Za-z0-9_-]{11})/.exec(location.hash);
     var videoId = m ? m[1] : '';
+
+    // Diagnóstico: ¿el navegador permite reproducir CON sonido sin un toque del usuario?
+    // Se prueba con un audio WAV silencioso de 0,1 s generado acá mismo.
+    (function probeAutoplay() {
+        try {
+            var n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+            var w = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+            w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+            v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+            v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+            w(36, 'data'); v.setUint32(40, n, true);
+            for (var i = 0; i < n; i++) v.setUint8(44 + i, 128);
+            var a = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+            var done = false;
+            var report = function (msg) { if (!done) { done = true; diag(msg + ' · secureContext=' + window.isSecureContext); } };
+            var p = a.play();
+            if (p && p.then) p.then(function () { autoplayBlocked = false; report('autoplay con sonido: PERMITIDO'); },
+                                     function (err) { autoplayBlocked = true; report('autoplay con sonido: BLOQUEADO (' + (err && err.name) + ')'); });
+            else report('autoplay con sonido: play() sin promesa');
+            setTimeout(function () { report('autoplay con sonido: SIN RESPUESTA en 3 s'); }, 3000);
+        } catch (e) { diag('autoplay: no se pudo probar (' + e + ')'); }
+    })();
+
+    // Respaldo: en la TV, desde https, YouTube a veces reproduce pero NO manda los cambios de
+    // estado (queda en -1). Si el tiempo del video avanza, se informa "reproduciendo" igual.
+    function watchProgress() {
+        clearInterval(progressT);
+        progressT = setInterval(function () {
+            if (!player || !player.getCurrentTime) return;
+            var now = -1;
+            try { now = player.getCurrentTime(); } catch (_) { return; }
+            if (lastTime >= 0 && now > lastTime && state !== 1) {
+                diag('el video avanza (' + now.toFixed(1) + ' s) sin aviso de estado: lo doy por reproduciendo');
+                setState(1);
+            }
+            lastTime = now;
+        }, 2000);
+    }
+
+    function setState(s) {
+        state = s;
+        var d = {};
+        try { d = player.getVideoData() || {}; } catch (_) {}
+        up({ ev: 'state', data: s, title: d.title || '', author: d.author || '' });
+        if (s === 1) {
+            clearTimeout(watchT);
+            if (mutedByUs && !unmuteTried) { unmuteTried = true; setTimeout(function () { tryUnmute('auto'); }, 1000); }
+        }
+    }
+
+    // Si el video no llega a "reproduciendo" en 8 s Y la prueba confirmó que el autoplay con
+    // sonido está bloqueado, se reintenta SILENCIADO y después se intenta activar el sonido.
+    // (Sin esa confirmación no se silencia nada: podría estar andando sin avisar.)
+    function arm() {
+        clearTimeout(watchT);
+        watchT = setTimeout(function () {
+            if (!player || state === 1) return;
+            if (autoplayBlocked !== true) { diag('no avisó "reproduciendo" en 8 s (estado ' + state + '); autoplay no bloqueado: no se toca'); return; }
+            diag('no arrancó en 8 s (estado ' + state + ') y el autoplay está bloqueado: reintento silenciado');
+            mutedByUs = true;
+            try { player.mute(); player.playVideo(); } catch (_) {}
+        }, 8000);
+    }
+
+    function tryUnmute(reason) {
+        try { player.unMute(); player.setVolume(100); } catch (_) {}
+        setTimeout(function () {
+            var s = -9, muted = true;
+            try { s = player.getPlayerState(); muted = player.isMuted(); } catch (_) {}
+            if (s === 1 && !muted) {
+                mutedByUs = false;
+                diag('sonido activado (' + reason + ')');
+                up({ ev: 'muted', data: false });
+            } else {
+                diag('el navegador no dejó activar el sonido (' + reason + ', estado ' + s + ', muted=' + muted + ')');
+                try { player.mute(); if (s !== 1) player.playVideo(); } catch (_) {}
+                up({ ev: 'muted', data: true });
+            }
+        }, 2000);
+    }
 
     var tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
@@ -38,15 +127,13 @@
     window.onYouTubeIframeAPIReady = function () {
         player = new YT.Player('p', {
             width: '100%', height: '100%', videoId: videoId,
-            playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, disablekb: 1 },
+            // origin: YouTube lo usa para mandarle a esta página los cambios de estado.
+            playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, disablekb: 1,
+                          enablejsapi: 1, origin: location.origin, widget_referrer: location.href.split('#')[0] },
             events: {
-                onReady: function () { up({ ev: 'ready' }); },
-                onStateChange: function (e) {
-                    var d = {};
-                    try { d = player.getVideoData() || {}; } catch (_) {}
-                    up({ ev: 'state', data: e.data, title: d.title || '', author: d.author || '' });
-                },
-                onError: function (e) { up({ ev: 'error', data: e.data }); }
+                onReady: function () { up({ ev: 'ready' }); arm(); watchProgress(); },
+                onStateChange: function (e) { setState(e.data); },
+                onError: function (e) { diag('onError ' + e.data); up({ ev: 'error', data: e.data }); }
             }
         });
     };
@@ -57,10 +144,11 @@
         try { c = JSON.parse(e.data); } catch (_) { return; }
         if (!c || typeof c.cmd !== 'string') return;
         try {
-            if (c.cmd === 'play') player.playVideo();
-            else if (c.cmd === 'pause') player.pauseVideo();
-            else if (c.cmd === 'load' && VID_OK.test(String(c.id))) player.loadVideoById(c.id);
+            if (c.cmd === 'play') { player.playVideo(); arm(); }
+            else if (c.cmd === 'pause') { clearTimeout(watchT); player.pauseVideo(); }
+            else if (c.cmd === 'load' && VID_OK.test(String(c.id))) { lastTime = -1; player.loadVideoById(c.id); arm(); }
             else if (c.cmd === 'volume') player.setVolume(Math.max(0, Math.min(100, Number(c.v) || 0)));
+            else if (c.cmd === 'unmute') tryUnmute('pedido de la app');
         } catch (_) {}
     });
 })();
