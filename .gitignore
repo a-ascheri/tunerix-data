@@ -1,0 +1,4 @@
+tizen/build/
+tizen/Tunerix.wgt
+*.wgt
+.git/
