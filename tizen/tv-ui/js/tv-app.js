@@ -547,6 +547,8 @@
     var tvStation = null;
     function openTv(s) {
         tvStation = s;
+        lastProgress = 0;
+        clearTimeout(errT);
         var tv = $('tv');
         tv.classList.remove('off');
         $('tv-error').classList.add('hidden');
@@ -558,7 +560,7 @@
         tv.classList.add('loading');
         clearTimeout(tvLoadT);
         tvLoadT = setTimeout(function () {
-            if (tvStation === s && playerState === 'loading') tvError(s, 'timeout');
+            if (tvStation === s && playerState !== 'playing' && !videoAlive()) tvError(s, 'timeout');
         }, 30000);
         player.play(s);
         renderMini();
@@ -578,12 +580,38 @@
         clearTimeout(osdT);
         osdT = setTimeout(function () { if (playerState === 'playing') o.classList.remove('show'); }, ms || 4000);
     }
+    // El cartel de error depende de la reproducción REAL, no solo del estado del motor:
+    // los motores reportan errores transitorios (reintentos de hls.js, primera URL de
+    // Telefe, error del canal anterior al hacer zapping) y después arrancan solos.
+    var lastProgress = 0;     // última vez que el video avanzó (ms)
+    var errT = 0;
+    function videoAlive() { return Date.now() - lastProgress < 4000; }
+    function tvOk() {
+        clearTimeout(errT); clearTimeout(tvLoadT);
+        $('tv-error').classList.add('hidden');
+        $('tv').classList.remove('loading');
+    }
+    $('video-player').addEventListener('timeupdate', function () {
+        var v = this;
+        if ($('tv').classList.contains('off') || v.paused) return;
+        if (v.__last !== v.currentTime) {
+            v.__last = v.currentTime;
+            lastProgress = Date.now();
+            if (!$('tv-error').classList.contains('hidden') || $('tv').classList.contains('loading')) tvOk();
+        }
+    });
     function tvStateUi(state, s) {
         var tv = $('tv');
-        tv.classList.toggle('loading', state === 'loading');
-        if (state === 'playing') { $('tv-error').classList.add('hidden'); clearTimeout(tvLoadT); showOsd(3500); }
+        tv.classList.toggle('loading', state === 'loading' && !videoAlive());
+        if (state === 'playing') { lastProgress = Date.now(); tvOk(); showOsd(3500); }
         if (state === 'paused') { $('osd').classList.add('show'); clearTimeout(osdT); }
-        if (state === 'error') tvError(s, 'error');
+        if (state === 'error') {
+            // Se espera unos segundos: si en ese tiempo el video avanza o el motor se recupera, no se muestra nada.
+            clearTimeout(errT);
+            errT = setTimeout(function () {
+                if (tvStation === s && playerState !== 'playing' && !videoAlive()) tvError(s, 'error');
+            }, 6000);
+        }
     }
     function tvError(s, kind) {
         $('tv').classList.remove('loading');

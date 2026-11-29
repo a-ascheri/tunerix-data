@@ -43,10 +43,10 @@
         frame.src = HOST + '#v=' + vid;
         el.appendChild(frame);
 
-        // Si la página no avisa "ready" (no está publicada → 404 de GitHub, o sin red), error rápido.
+        // Si la página no avisa "ready" (no está publicada → 404 de GitHub, o sin red), se da por fallida.
         var readyT = setTimeout(function () {
             if (!ready && events.onError) events.onError({ target: self, data: -2 });
-        }, 12000);
+        }, 30000);   // en la TV la página tarda ~15 s en avisar "ready"
 
         function send(cmd) {
             if (!ready) { queue.push(cmd); return; }
