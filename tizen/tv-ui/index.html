@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, initial-scale=1">
+    <title>Tunerix</title>
+    <link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+    <!-- Motor (js/player.js): estos tres elementos los usa el reproductor compartido con la APK -->
+    <audio id="audio-player" preload="none"></audio>
+
+    <div id="app" class="app">
+        <!-- Fondo dinámico: toma el color de la emisora enfocada -->
+        <div id="backdrop" class="backdrop"><div class="backdrop-glow"></div><div class="backdrop-logo"></div><div class="backdrop-fade"></div></div>
+
+        <!-- Menú lateral (se expande al enfocarlo) -->
+        <nav id="side" class="side">
+            <div class="side-brand"><img src="img/microfono.svg" alt=""><span>Tunerix</span></div>
+            <ul id="side-list" class="side-list"></ul>
+            <div class="side-region" id="side-region"></div>
+        </nav>
+
+        <!-- Inicio / secciones -->
+        <section id="browse" class="browse">
+            <header class="spot" id="spot">
+                <div class="spot-kicker" id="spot-kicker"></div>
+                <h1 class="spot-title" id="spot-title">Tunerix</h1>
+                <div class="spot-meta" id="spot-meta"></div>
+                <p class="spot-desc" id="spot-desc"></p>
+                <div class="spot-actions" id="spot-actions"></div>
+            </header>
+            <div class="rows-viewport" id="rows-viewport">
+                <div class="rows" id="rows"></div>
+            </div>
+        </section>
+
+        <!-- Búsqueda con teclado en pantalla -->
+        <section id="search" class="search hidden">
+            <div class="search-left">
+                <div class="search-field"><span class="search-lens">⌕</span><span id="search-text" class="search-text"></span><span class="caret"></span></div>
+                <div id="keyboard" class="keyboard"></div>
+            </div>
+            <div class="search-right">
+                <div class="search-title" id="search-title">Escribí el nombre de una radio o canal</div>
+                <div id="search-results" class="search-results"></div>
+            </div>
+        </section>
+
+        <!-- Mini reproductor (radio sonando mientras se navega) -->
+        <div id="mini" class="mini hidden">
+            <div class="mini-logo" id="mini-logo"></div>
+            <div class="mini-text"><small id="mini-status"></small><b id="mini-name"></b><span id="mini-track"></span></div>
+            <div class="eq"><i></i><i></i><i></i><i></i></div>
+        </div>
+    </div>
+
+    <!-- Pantalla "Sonando ahora" (radios) -->
+    <section id="np" class="np hidden">
+        <div class="np-bg" id="np-bg"></div>
+        <div class="np-body">
+            <div class="np-logo" id="np-logo"></div>
+            <div class="np-info">
+                <div class="np-status" id="np-status"></div>
+                <h1 class="np-name" id="np-name"></h1>
+                <div class="np-meta" id="np-meta"></div>
+                <div class="np-track" id="np-track"></div>
+                <div class="np-actions" id="np-actions"></div>
+            </div>
+        </div>
+        <div class="hints"><span><kbd>◀ ▶</kbd> Elegir</span><span><kbd>▲ ▼</kbd> Otra radio</span><span><kbd>OK</kbd> Confirmar</span><span><kbd>Volver</kbd> Seguir navegando</span></div>
+    </section>
+
+    <!-- Reproductor de TV a pantalla completa -->
+    <section id="tv" class="tv off">
+        <video id="video-player" class="tv-surface" playsinline></video>
+        <div id="yt-player" class="tv-surface hidden" aria-hidden="true"></div>
+        <div class="tv-spinner" id="tv-spinner"><span></span></div>
+        <div class="tv-error hidden" id="tv-error">
+            <b>No se pudo reproducir este canal</b>
+            <span id="tv-error-why"></span>
+            <small>Probá con <kbd>▲</kbd> <kbd>▼</kbd> otro canal, o <kbd>Volver</kbd></small>
+        </div>
+        <div class="osd" id="osd">
+            <div class="osd-top">
+                <div class="osd-logo" id="osd-logo"></div>
+                <div class="osd-info"><span class="live-badge">EN VIVO</span><b id="osd-name"></b><span id="osd-meta"></span></div>
+                <div class="osd-num" id="osd-num"></div>
+            </div>
+            <div class="hints"><span><kbd>▲ ▼</kbd> Cambiar canal</span><span><kbd>OK</kbd> Pausa</span><span><kbd>◀ ▶</kbd> Lista de canales</span><span><kbd>Volver</kbd> Salir</span></div>
+        </div>
+        <div class="zap hidden" id="zap"><div class="zap-track" id="zap-track"></div></div>
+    </section>
+
+    <!-- Elegir país -->
+    <div id="modal" class="modal hidden">
+        <div class="modal-card">
+            <h2>Elegí el país</h2>
+            <ul id="modal-list" class="modal-list"></ul>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Datos + motor compartidos con la app Android (../app/www/js) -->
+    <script src="js/data/stations.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/tv-config.js"></script>
+    <script src="js/data/catalog.js"></script>
+    <script src="js/remote-stations.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/vendor/hls.min.js"></script>
+    <script src="js/tv-bridge.js"></script>
+    <script src="js/nowplaying.js"></script>
+    <script src="js/tv-resolvers.js"></script>
+    <script src="js/youtube-player.js"></script>
+    <script src="js/player.js"></script>
+    <!-- Interfaz para TV -->
+    <script src="js/tv-app.js"></script>
+</body>
+</html>
