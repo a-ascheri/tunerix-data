@@ -43,6 +43,11 @@
         frame.src = HOST + '#v=' + vid;
         el.appendChild(frame);
 
+        // Si la página no avisa "ready" (no está publicada → 404 de GitHub, o sin red), error rápido.
+        var readyT = setTimeout(function () {
+            if (!ready && events.onError) events.onError({ target: self, data: -2 });
+        }, 12000);
+
         function send(cmd) {
             if (!ready) { queue.push(cmd); return; }
             try { frame.contentWindow.postMessage(JSON.stringify(cmd), hostOrigin()); } catch (e) {}
@@ -55,6 +60,7 @@
             if (!m || typeof m.ev !== 'string') return;
             if (m.ev === 'ready') {
                 ready = true;
+                clearTimeout(readyT);
                 var q = queue; queue = [];
                 q.forEach(send);
                 if (events.onReady) events.onReady({ target: self });
@@ -78,6 +84,7 @@
         this.getPlayerState = function () { return state; };
         this.getVideoData = function () { return data; };
         this.destroy = function () {
+            clearTimeout(readyT);
             window.removeEventListener('message', onMsg);
             try { frame.src = 'about:blank'; } catch (e) {}
             if (frame.parentNode) frame.parentNode.removeChild(frame);

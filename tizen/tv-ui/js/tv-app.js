@@ -591,7 +591,7 @@
         var yt = !!(s && s.youtube);
         var needsRef = !!(s && s.headers && Object.keys(s.headers).some(function (k) { return k.toLowerCase() === 'referer'; }));
         if (yt && !CFG.ytHostUrl) why = 'Los canales de YouTube necesitan la página del reproductor publicada (ver docs/tv).';
-        else if (yt) why = 'YouTube no respondió. Si es el primer uso, revisá que la página del reproductor esté publicada con GitHub Pages (docs/tv).';
+        else if (yt) why = 'YouTube no respondió. Revisá que la página del reproductor (' + CFG.ytHostUrl.replace(/^https?:\/\//, '').split('#')[0] + ') esté publicada con GitHub Pages.';
         else if (needsRef && !CFG.refererProxy) why = 'Este canal exige un proxy de Referer que todavía no está configurado (ver docs/tv).';
         else why = kind === 'timeout' ? 'La señal tardó demasiado en responder.' : 'La señal no está disponible en este momento.';
         $('tv-error-why').textContent = why;

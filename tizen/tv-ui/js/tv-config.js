@@ -9,6 +9,7 @@
     // Por qué hace falta: la app de Tizen corre en file:// y YouTube rechaza los embeds sin
     // Referer (error 153). Desde una página https el embed funciona y le habla a la app por postMessage.
     // Vacío = se usa la API de YouTube directa (en Tizen falla con 153).
+    // Se publica con GitHub Pages de este repo (Settings → Pages → main, carpeta /docs).
     T.ytHostUrl = 'https://a-ascheri.github.io/tunerix-data/tv/yt.html';
 
     // Proxy que agrega el Referer que exigen algunos canales (Telefe / Mediastream).
