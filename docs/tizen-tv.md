@@ -1,0 +1,381 @@
+# Tunerix en Samsung Tizen TV — guía completa
+
+Guía paso a paso para compilar, firmar e instalar Tunerix en un televisor Samsung
+(Tizen) desde cero. Está escrita a partir de lo que realmente funcionó con la TV de
+prueba: Samsung 2020, modelo `4300`, Tizen 5.5, en `10.0.0.199`.
+
+> **Resumen de lo importante**
+> - La firma **no se puede saltear**, ni siquiera en modo desarrollador.
+> - El certificado genérico de Tizen **no sirve**: la TV pide un **certificado Samsung**.
+> - El certificado Samsung queda atado al **DUID** de cada TV. El DUID se obtiene
+>   con `sdb` y **no** es el `uuid:` que muestra la TV en la red.
+> - El `package` de `tizen/config.xml` tiene que tener **exactamente 10 caracteres
+>   alfanuméricos** (hoy `tunerixApp`).
+
+---
+
+## Índice
+
+1. [Qué hay que instalar](#1-qué-hay-que-instalar)
+2. [Activar el modo desarrollador en la TV](#2-activar-el-modo-desarrollador-en-la-tv)
+3. [Conectar la PC con la TV](#3-conectar-la-pc-con-la-tv)
+4. [Obtener el DUID de la TV](#4-obtener-el-duid-de-la-tv)
+5. [Crear el certificado Samsung](#5-crear-el-certificado-samsung)
+6. [Compilar e instalar](#6-compilar-e-instalar)
+7. [Canales de YouTube: página del reproductor](#7-canales-de-youtube-página-del-reproductor)
+8. [Telefe: proxy de Referer](#8-telefe-proxy-de-referer)
+9. [Errores frecuentes](#9-errores-frecuentes)
+10. [Cómo está armada la app de TV](#10-cómo-está-armada-la-app-de-tv)
+
+---
+
+## 1. Qué hay que instalar
+
+### 1.1 Tizen Studio CLI (obligatorio)
+
+Es la línea de comandos de Samsung: empaqueta (`tizen package`), instala
+(`tizen install`) y se conecta con la TV (`sdb`). **No hace falta el IDE completo.**
+
+| Sistema | Instalador |
+|---|---|
+| macOS   | https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-cli_Tizen_Studio_6.1_macos-64.bin |
+| Windows | https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-cli_Tizen_Studio_6.1_windows-64.exe |
+| Linux   | https://download.tizen.org/sdk/Installer/tizen-studio_6.1/web-cli_Tizen_Studio_6.1_ubuntu-64.bin |
+
+Pesa unos 280 MB. Trae su propio Java, así que no hace falta instalarlo aparte.
+
+**macOS / Linux:**
+
+```bash
+chmod +x web-cli_Tizen_Studio_6.1_macos-64.bin
+./web-cli_Tizen_Studio_6.1_macos-64.bin --accept-license ~/tizen-studio
+```
+
+**Windows:** ejecutar el `.exe` e instalar en `C:\Users\<usuario>\tizen-studio`.
+
+Queda así:
+
+```
+~/tizen-studio/tools/ide/bin/tizen     (tizen.bat en Windows)
+~/tizen-studio/tools/sdb               (sdb.exe en Windows)
+```
+
+### 1.2 Certificate Manager + Samsung Certificate Extension (obligatorio, una sola vez)
+
+Con esto se crea el certificado Samsung. Es una app con ventana, porque hace falta
+iniciar sesión con una cuenta Samsung.
+
+**Opción A: con el gestor de paquetes (simple, pero lento).**
+
+```bash
+~/tizen-studio/package-manager/package-manager-cli.bin install --accept-license Certificate-Manager cert-add-on
+```
+
+> ⚠️ Esta opción baja como dependencias los add-ons de varias versiones de Tizen
+> (unos **2,4 GB**) y el progreso casi no se mueve. Puede tardar 20 minutos o más.
+> Correrlo en una terminal aparte y no cortarlo.
+
+**Opción B: a mano (rápida, unos 100 MB).** Fue la que usamos en macOS.
+
+1. Bajar los dos paquetes:
+   - Certificate Manager:
+     `http://download.tizen.org/sdk/tizenstudio/official/binary/certificate-manager-product_1.3.11_macos-64.zip`
+     (en Windows o Linux, cambiar `macos-64` por `windows-64` o `ubuntu-64`)
+   - Samsung Certificate Extension: se descarga desde el repositorio de extensiones
+     de Samsung. La forma más fácil es arrancar la Opción A y, apenas aparece en
+     `~/.package-manager/extension-cache/*/*/tizen-certificate-extension_*.zip`,
+     cortar el gestor. Ese zip trae adentro `binary/cert-add-on_<versión>_<so>.zip`.
+2. Descomprimir el Certificate Manager:
+   ```bash
+   unzip certificate-manager-product_1.3.11_macos-64.zip 'data/*' -d cm
+   ditto cm/data/tools/certificate-manager ~/tizen-studio/tools/certificate-manager
+   ```
+3. Descomprimir la extensión **dentro** de la app:
+   ```bash
+   unzip cert-add-on_2.0.75_macos-64.zip 'data/tools/*' -d ca
+   ditto ca/data/tools/certificate-manager/Certificate-manager.app \
+         ~/tizen-studio/tools/certificate-manager/certificate-manager.app
+   ```
+4. Registrar el plugin. Agregar esta línea al final de
+   `certificate-manager.app/Contents/Eclipse/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info`:
+   ```
+   org.tizen.common.cert,1.0.0.202510211034,plugins/org.tizen.common.cert_1.0.0.202510211034.jar,4,false
+   ```
+   (Ajustar la versión si cambió: es el nombre del `.jar` que quedó en `plugins/`.)
+5. En macOS, quitar la cuarentena y abrir:
+   ```bash
+   xattr -dr com.apple.quarantine ~/tizen-studio/tools/certificate-manager
+   open ~/tizen-studio/tools/certificate-manager/certificate-manager.app
+   ```
+
+Los avisos `Could not install bundle ... already installed` del log son normales.
+
+### 1.3 Cuenta Samsung
+
+Hace falta una cuenta Samsung gratuita: https://account.samsung.com.
+El certificado sale a nombre de esa cuenta.
+
+---
+
+## 2. Activar el modo desarrollador en la TV
+
+1. Averiguar la IP de la PC:
+   - macOS: `ipconfig getifaddr en0` (o `en1` si estás por Wi-Fi)
+   - Windows: `ipconfig` (dirección IPv4)
+   - Linux: `hostname -I`
+2. En la TV: **Home → Apps**.
+3. Con el control, escribir **1 2 3 4 5**. Se abre *Developer Mode*.
+4. **Developer mode: ON** y, en **Host PC IP**, la IP de la PC.
+5. Aceptar y **reiniciar la TV**. Si no se reinicia sola, desenchufarla 60 segundos:
+   apagarla con el control es solo standby.
+
+Para verificar qué IP tiene cargada la TV, desde la PC:
+
+```bash
+curl -s http://10.0.0.199:8001/api/v2/ | grep -o '"developerIP":"[^"]*"'
+```
+
+> La TV solo acepta conexiones de desarrollo de **esa** IP. Si la PC cambia de IP
+> (DHCP), hay que volver a cargarla.
+
+---
+
+## 3. Conectar la PC con la TV
+
+```bash
+~/tizen-studio/tools/sdb connect 10.0.0.199:26101
+~/tizen-studio/tools/sdb devices
+# 10.0.0.199:26101    device    4300     ← conectado
+```
+
+Si dice `failed to connect`:
+- La TV tiene que estar **prendida**, no en standby. `ping 10.0.0.199` tiene que responder.
+- Reiniciar el servidor de sdb: `sdb kill-server` y volver a hacer `connect`.
+- Revisar que la *Host PC IP* de la TV sea la IP actual de la PC (paso 2).
+
+---
+
+## 4. Obtener el DUID de la TV
+
+```bash
+~/tizen-studio/tools/sdb -s 10.0.0.199:26101 shell 0 getduid
+# P7CI6YW6VK5YK
+```
+
+> ⚠️ **No uses** el `uuid:c440cba6-…` que aparece en `http://<tv>:8001/api/v2/`.
+> Es otro identificador. Con ese, la TV rechaza el paquete con
+> `Invalid format of certificate in signature`.
+
+Para que el certificado sirva en varias TVs, se pueden cargar varios DUID al crearlo.
+
+---
+
+## 5. Crear el certificado Samsung
+
+1. Abrir el **Certificate Manager** (ver 1.2).
+2. Tocar **+** (nuevo perfil).
+3. Tipo de certificado: **Samsung**.
+4. Tipo de dispositivo: **TV**.
+5. Nombre del perfil: por ejemplo `tunerix3-samsung`.
+6. **Author certificate:**
+   - Primera vez: *Create a new author certificate*, con nombre de autor `Tunerix` y una contraseña.
+   - Si ya existe uno: *Use an existing author certificate* y elegir
+     `~/SamsungCertificate/<perfil>/author.p12`.
+   - Iniciar sesión con la cuenta Samsung en la ventana del navegador que se abre.
+7. **Distributor certificate:**
+   - Privilegio **Public**.
+   - **DUID:** el del paso 4 (`P7CI6YW6VK5YK`), sin `uuid:` ni otros prefijos.
+     Si la TV está conectada por `sdb`, el asistente también puede leerlo solo.
+8. Terminar. Se crea `~/SamsungCertificate/<perfil>/` con `author.p12` y
+   `distributor.p12`, y el perfil queda registrado en
+   `~/tizen-studio-data/profile/profiles.xml`.
+
+Para verificar que el DUID quedó bien:
+
+```bash
+openssl x509 -in ~/SamsungCertificate/tunerix3-samsung/distributor.crt -noout -ext subjectAltName
+# URI:URN:tizen:deviceid=P7CI6YW6VK5YK   ← tiene que ser el DUID de sdb
+```
+
+**Vencimiento:** el certificado dura un año (el actual vence el 29/11/2027).
+Para renovarlo se repite este paso.
+
+> **Qué NO funciona (ya probado):**
+> - Certificado "Tizen" con el distribuidor público del SDK (`sdk-public/tizen-distributor-signer.p12`):
+>   está vencido desde 2022.
+> - Certificado "Tizen" con el distribuidor `-new`: la TV responde `Invalid certificate chain`.
+
+---
+
+## 6. Compilar e instalar
+
+### macOS / Linux
+
+```bash
+cd tizen
+./build.sh                    # solo genera tizen/Tunerix.wgt
+./build.sh --install --launch # genera, instala en la TV y la abre
+```
+
+Variables opcionales:
+
+```bash
+PROFILE=otro-perfil TARGET=10.0.0.50:26101 TIZEN_STUDIO=/ruta/tizen-studio ./build.sh --install
+```
+
+### Windows (PowerShell)
+
+```powershell
+cd tizen
+.\build.ps1 -Install -Launch
+.\build.ps1 -SecurityProfile "otro-perfil" -Target "10.0.0.50:26101"
+```
+
+### Qué hace el build
+
+1. Copia `app/www` (motor de reproducción, datos e imágenes: la fuente única).
+2. Encima copia `tizen/tv-ui/`, la interfaz para TV, que reemplaza `index.html`.
+3. Agrega `tizen/config.xml` y `tizen/icon.png`.
+4. Firma con el perfil Samsung y genera `tizen/Tunerix.wgt`.
+
+### Comandos sueltos
+
+```bash
+TZ=~/tizen-studio/tools/ide/bin/tizen
+$TZ install -n tizen/Tunerix.wgt -s 10.0.0.199:26101
+$TZ run -p tunerixApp.Tunerix -s 10.0.0.199:26101
+$TZ uninstall -p tunerixApp.Tunerix -s 10.0.0.199:26101
+```
+
+---
+
+## 7. Canales de YouTube: página del reproductor
+
+**Problema:** la app de la TV corre en `file://`, sin origen web. YouTube rechaza
+esos embeds con **error 153** (falta el Referer). Afecta a 11 de los 13 canales.
+
+**Solución:** el reproductor de YouTube se carga dentro de una página `https`
+(`docs/tv/yt.html`), que le habla a la app por `postMessage`. El puente está en
+`tizen/tv-ui/js/tv-bridge.js` y `js/youtube-player.js` no cambia. Ya está probado
+en la TV: funciona.
+
+**Publicarla (lo tiene que hacer el dueño del repo):**
+
+1. GitHub → repositorio `tunerix-data` → **Settings → Pages**.
+2. *Source*: **Deploy from a branch**. *Branch*: `main`. *Folder*: **`/docs`**. Guardar.
+3. En un par de minutos queda en:
+   `https://a-ascheri.github.io/tunerix-data/tv/yt.html`
+4. Esa es la URL que ya tiene `tizen/tv-ui/js/tv-config.js` (`ytHostUrl`). Si el
+   repo cambia de dueño o de nombre, actualizar esa línea y recompilar.
+
+Para probar que está publicada: abrir
+`https://a-ascheri.github.io/tunerix-data/tv/yt.html#v=cb12KmMMDJA` en un navegador.
+Tiene que aparecer el video de TN.
+
+---
+
+## 8. Telefe: proxy de Referer
+
+**Problema:** el servidor de Telefe (Mediastream) solo entrega la playlist si el
+pedido trae `Referer: https://www.mitelefe.com/`. La TV **descarta** ese header
+(probado: ni `fetch` ni `XMLHttpRequest` lo mandan). Sin proxy, Telefe responde
+`403 Referrer is not allowed`.
+
+**No es CORS:** en la app instalada de Tizen los pedidos cross-origin funcionan
+(probado con GitHub, Canal Trece y la Lambda del token de Telefe).
+
+**Solución:** un proxy mínimo que agrega el Referer. Solo pasan por el proxy la
+playlist y las APIs de `mdstrm.com`; las variantes y los segmentos de video van
+directo al CDN (probado: no piden Referer). El consumo es de pocos KB por canal abierto.
+
+**Publicarlo en Cloudflare Workers (gratis):**
+
+1. Crear una cuenta en https://dash.cloudflare.com.
+2. **Workers & Pages → Create → Create Worker**. Nombre: `tunerix-referer`.
+3. **Edit code**: pegar todo el contenido de `docs/tv/referer-proxy-worker.js` → **Deploy**.
+4. Copiar la URL del worker, por ejemplo `https://tunerix-referer.<cuenta>.workers.dev/`.
+5. En `tizen/tv-ui/js/tv-config.js`:
+   ```js
+   T.refererProxy = 'https://tunerix-referer.<cuenta>.workers.dev/';
+   ```
+6. Recompilar e instalar (`./build.sh --install --launch`).
+
+Prueba rápida del worker:
+
+```bash
+curl -s "https://tunerix-referer.<cuenta>.workers.dev/?url=https%3A%2F%2Fmdstrm.com%2Fapi%2Flive-stream%2F6a024684fd4ca6a938f3a118%2Faccess&referer=https%3A%2F%2Fwww.mitelefe.com%2F"
+# → {"status":"OK", ...}
+```
+
+Si otro canal necesitara Referer, hay que agregar su host en **dos** lugares:
+`ALLOWED_HOSTS` (y `ALLOWED_REFERERS`) del worker, y `refererProxyHosts` en `tv-config.js`.
+
+---
+
+## 9. Errores frecuentes
+
+| Mensaje | Causa | Solución |
+|---|---|---|
+| `install failed[118, -19], reason: Parsing error` | El `package` de `config.xml` no tiene 10 caracteres alfanuméricos | Usar exactamente 10 (`tunerixApp`) e `id="tunerixApp.Tunerix"` |
+| `install failed[118, -12] … Invalid certificate chain` | Certificado Tizen genérico | Crear un certificado **Samsung** (paso 5) |
+| `install failed[118, -12] … Invalid format of certificate in signature` | El DUID del certificado no es el de la TV | Regenerar el distribuidor con el DUID de `sdb shell 0 getduid` |
+| `failed to connect to remote target` | TV apagada o en standby, IP distinta o sdb trabado | Prender la TV, revisar la Host PC IP, `sdb kill-server` |
+| `There is no connected target` | No se hizo `sdb connect` | `sdb connect <ip>:26101` |
+| Canal de YouTube: "No se pudo reproducir" | La página `tv/yt.html` no está publicada | Paso 7 |
+| Telefe: "exige un proxy de Referer" | `refererProxy` vacío | Paso 8 |
+
+---
+
+## 10. Cómo está armada la app de TV
+
+```
+app/www/                 Motor y datos compartidos con la APK (no se duplican)
+  js/player.js             reproductor (radio, HLS, YouTube)
+  js/tv-resolvers.js       sesiones de TV (Telefe)
+  js/youtube-player.js     YouTube
+  js/remote-stations.js    stations.json + lives.json desde GitHub
+tizen/
+  config.xml               manifiesto (package tunerixApp, perfil tv-samsung)
+  tv-ui/index.html         interfaz para TV
+  tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chrome 69
+  tv-ui/js/tv-app.js       navegación con el control remoto
+  tv-ui/js/tv-bridge.js    puente de YouTube y de Referer para Tizen
+  tv-ui/js/tv-config.js    URLs de la página de YouTube y del proxy
+  build.sh / build.ps1     build + firma + instalación
+docs/tv/
+  yt.html                  página del reproductor de YouTube (GitHub Pages)
+  referer-proxy-worker.js  proxy de Referer (Cloudflare Workers)
+```
+
+**Navegador de la TV:** Tizen 5.5 usa **Chrome 69**. No soporta `?.`, `??`, `gap`
+en flexbox, `aspect-ratio`, `backdrop-filter` ni `:focus-visible`. Por eso la UI
+móvil se veía rota en la TV y la interfaz `tv-ui` está escrita sin nada de eso.
+
+**Rendimiento (medido en la TV de prueba):** el procesador de la TV es muy lento
+para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
+radiales de pantalla completa, sombras difusas y tarjetas que se agrandan con
+animación, cada flecha tardaba hasta **1,5 s** en dibujarse. Sin esos efectos,
+el peor cuadro baja a unos **30–70 ms**. Reglas para tocar `tv.css` y `tv-app.js`:
+
+- Nada de `radial-gradient` grandes, `box-shadow` con blur ni `text-shadow`.
+- Nada de `transform: scale()` animado en las tarjetas; el foco es un borde.
+- Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
+- No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
+- Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
+  cuando el foco se queda quieto.
+- Las flechas repetidas se descartan mientras la TV no terminó de dibujar el
+  movimiento anterior. Así no se arma una cola de movimientos atrasados.
+
+**Controles:**
+
+| Pantalla | Tecla | Acción |
+|---|---|---|
+| Navegación | ◀ ▶ ▲ ▼ / OK | Moverse / abrir |
+| Navegación | Volver | Menú lateral (dos veces seguidas en Inicio: salir) |
+| TV en vivo | ▲ ▼ o CH+ CH− | Canal anterior / siguiente |
+| TV en vivo | ◀ ▶ | Lista de canales |
+| TV en vivo | OK | Pausa |
+| TV en vivo | Volver | Salir del canal |
+| Radio | ▲ ▼ | Radio anterior / siguiente |
+| Radio | Volver | Seguir navegando (sigue sonando) |
+| Cualquiera | ⏯ Play/Pausa | Pausar / reanudar |
