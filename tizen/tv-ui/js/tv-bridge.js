@@ -67,6 +67,8 @@
             } else if (m.ev === 'state') {
                 state = Number(m.data);
                 if (m.title) data = { title: String(m.title).slice(0, 200), author: String(m.author || '').slice(0, 120) };
+                // Con el título, YouTube ya cargó el video (aunque después no avise "reproduciendo")
+                if (m.title) { try { window.dispatchEvent(new CustomEvent('tunerix:yt-loaded')); } catch (e) {} }
                 if (events.onStateChange) events.onStateChange({ target: self, data: state });
             } else if (m.ev === 'error') {
                 if (events.onError) events.onError({ target: self, data: Number(m.data) });

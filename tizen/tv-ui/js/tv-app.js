@@ -548,6 +548,8 @@
     function openTv(s) {
         tvStation = s;
         ytMuted = false;
+        ytLoaded = false;
+        clearTimeout(ytLoadedT);
         lastProgress = 0;
         clearTimeout(errT);
         var tv = $('tv');
@@ -561,7 +563,7 @@
         tv.classList.add('loading');
         clearTimeout(tvLoadT);
         tvLoadT = setTimeout(function () {
-            if (tvStation === s && playerState !== 'playing' && !videoAlive()) tvError(s, 'timeout');
+            if (tvStation === s && playerState !== 'playing' && !videoAlive() && !(s.youtube && ytLoaded)) tvError(s, 'timeout');
         }, 30000);
         player.play(s);
         renderMini();
@@ -581,6 +583,22 @@
         clearTimeout(osdT);
         osdT = setTimeout(function () { if (playerState === 'playing') o.classList.remove('show'); }, ms || 4000);
     }
+    // YouTube cargó el video (llegó el título). En la TV, desde https, a veces reproduce sin
+    // avisar "reproduciendo": en ese caso no se muestra el cartel por tiempo de espera
+    // (solo ante un error real de YouTube) y la ruedita se saca a los pocos segundos.
+    var ytLoaded = false, ytLoadedT = 0;
+    window.addEventListener('tunerix:yt-loaded', function () {
+        if (!tvStation || !tvStation.youtube || ytLoaded) return;
+        ytLoaded = true;
+        clearTimeout(ytLoadedT);
+        ytLoadedT = setTimeout(function () {
+            if (tvStation && tvStation.youtube && playerState !== 'playing') {
+                clearTimeout(tvLoadT);
+                $('tv').classList.remove('loading');
+            }
+        }, 8000);
+    });
+
     // YouTube arrancó silenciado porque el navegador no dejó activar el sonido solo (autoplay).
     var ytMuted = false;
     window.addEventListener('tunerix:yt-muted', function (e) {
