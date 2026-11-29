@@ -547,6 +547,7 @@
     var tvStation = null;
     function openTv(s) {
         tvStation = s;
+        ytMuted = false;
         lastProgress = 0;
         clearTimeout(errT);
         var tv = $('tv');
@@ -580,6 +581,14 @@
         clearTimeout(osdT);
         osdT = setTimeout(function () { if (playerState === 'playing') o.classList.remove('show'); }, ms || 4000);
     }
+    // YouTube arrancó silenciado porque el navegador no dejó activar el sonido solo (autoplay).
+    var ytMuted = false;
+    window.addEventListener('tunerix:yt-muted', function (e) {
+        ytMuted = !!(e && e.detail);
+        if (ytMuted && tvStation) toast('Sin sonido: pulsá OK para activar el audio', 5000);
+        else if (!ytMuted && tvStation) toast('🔊 Sonido activado', 2000);
+    });
+
     // El cartel de error depende de la reproducción REAL, no solo del estado del motor:
     // los motores reportan errores transitorios (reintentos de hls.js, primera URL de
     // Telefe, error del canal anterior al hacer zapping) y después arrancan solos.
@@ -826,6 +835,10 @@
                 if (code === KEY.LEFT || code === KEY.RIGHT) { openZap(); return; }
                 if (code === KEY.ENTER) {
                     if (!$('tv-error').classList.contains('hidden')) { openTv(tvStation); return; }
+                    if (ytMuted && tvStation && tvStation.youtube) {
+                        try { window.dispatchEvent(new CustomEvent('tunerix:yt-cmd', { detail: { cmd: 'unmute' } })); } catch (e2) {}
+                        showOsd(3000); return;
+                    }
                     player.toggle(); showOsd(3000); return;
                 }
                 showOsd(3000);

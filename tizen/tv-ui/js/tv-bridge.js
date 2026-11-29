@@ -70,9 +70,20 @@
                 if (events.onStateChange) events.onStateChange({ target: self, data: state });
             } else if (m.ev === 'error') {
                 if (events.onError) events.onError({ target: self, data: Number(m.data) });
+            } else if (m.ev === 'diag') {
+                // Diagnóstico de la página (autoplay, reintento silenciado…): al registro de la app
+                var L = (window.RADIO_LOG = window.RADIO_LOG || []);
+                L.push(new Date().toLocaleTimeString() + '  youtube: ' + String(m.msg).slice(0, 300));
+                if (L.length > 80) L.shift();
+                console.log('[youtube]', m.msg);
+            } else if (m.ev === 'muted') {
+                try { window.dispatchEvent(new CustomEvent('tunerix:yt-muted', { detail: !!m.data })); } catch (e) {}
             }
         }
         window.addEventListener('message', onMsg);
+        // Órdenes de la interfaz (p. ej. activar el sonido con OK)
+        function onCmd(e) { if (e && e.detail && typeof e.detail.cmd === 'string') send({ cmd: e.detail.cmd }); }
+        window.addEventListener('tunerix:yt-cmd', onCmd);
 
         this.playVideo = function () { send({ cmd: 'play' }); };
         this.pauseVideo = function () { send({ cmd: 'pause' }); };
@@ -86,6 +97,7 @@
         this.destroy = function () {
             clearTimeout(readyT);
             window.removeEventListener('message', onMsg);
+            window.removeEventListener('tunerix:yt-cmd', onCmd);
             try { frame.src = 'about:blank'; } catch (e) {}
             if (frame.parentNode) frame.parentNode.removeChild(frame);
         };
