@@ -28,24 +28,8 @@ $appId = "tunerixApp.Tunerix"
 
 if (-not (Test-Path $src)) { throw "No existe la carpeta www: $src" }
 
-Write-Host "== Limpiando build =="
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-New-Item -ItemType Directory -Path $out | Out-Null
-
-Write-Host "== Copiando motor y datos (app\www) =="
-Copy-Item -Path (Join-Path $src "*") -Destination $out -Recurse -Force
-
-Write-Host "== Agregando interfaz para TV (tv-ui) =="
-Copy-Item -Path (Join-Path $here "tv-ui\*") -Destination $out -Recurse -Force
-Copy-Item -Path (Join-Path $here "config.xml") -Destination $out -Force
-Copy-Item -Path (Join-Path $here "icon.png") -Destination $out -Force
-
-# Estilos/scripts de la UI móvil que la TV no usa
-foreach ($f in @("css\base.css", "css\cards.css", "css\player.css", "css\motion.css", "css\splash.css",
-                 "js\main.js", "js\ui.js", "js\tv-panel.js", "js\splash.js")) {
-    $p = Join-Path $out $f
-    if (Test-Path $p) { Remove-Item $p -Force }
-}
+Write-Host "== Armando bundle (app\www + tv-ui) =="
+& (Join-Path $here "bundle.ps1") -OutDir $out
 
 Write-Host "== Empaquetando .wgt =="
 if (Test-Path $wgt) { Remove-Item $wgt -Force }

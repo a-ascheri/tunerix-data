@@ -10,7 +10,7 @@
 //
 // Usa el MISMO motor que la APK (js/player.js, tv-resolvers, youtube-player, nowplaying)
 // y los mismos datos (stations.json / lives.json desde GitHub).
-// Escrito en ES2017 para el Chrome 69 de Tizen 5.5 (sin ?. ni ??).
+// Escrito en ES2017 para el Chromium 63 de Tizen 5.0 (sin ?. ni ??, ni flatMap).
 // ============================================================
 (function () {
     'use strict';
@@ -23,8 +23,9 @@
         BACK: 10009, ESC: 27, BACKSPACE: 8,
         PLAYPAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413,
         CH_UP: 427, CH_DOWN: 428, FF: 417, RW: 412,
+        INFO: 457,
     };
-    ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'ChannelUp', 'ChannelDown', 'MediaFastForward', 'MediaRewind']
+    ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'ChannelUp', 'ChannelDown', 'MediaFastForward', 'MediaRewind', 'Info']
         .forEach(function (k) { try { tizen.tvinputdevice.registerKey(k); } catch (e) { /* fuera de la TV */ } });
 
     function esc(s) {
@@ -114,6 +115,10 @@
     var tvList = [];              // canales para el zapping
     var npList = [];              // radios para ▲▼ en "Sonando ahora"
     var tvLoadT = 0;
+
+    // Controles de YouTube (solo canales con `youtube`)
+    var ytCtlIdx = 0, ytCtlActs = [], ytCtlBtns = [], ytCtlSig = '';
+    var ytAd = false, ytAdDismissed = false, ytAuto = false;
 
     var player = createPlayer($('audio-player'), onState, onTrack, $('video-player'));
     var current = function () { return player.current; };
@@ -556,6 +561,9 @@
         tv.classList.remove('off');
         $('tv-error').classList.add('hidden');
         $('zap').classList.add('hidden');
+        hideYtCtl();
+        ytAd = false; ytAdDismissed = false; ytAuto = false; ytCtlIdx = 0;
+        renderTvHints(s);
         zone = 'tv';
         setFocusEl(null);
         renderOsd(s);
@@ -656,6 +664,8 @@
     }
     function closeTv() {
         clearTimeout(tvLoadT);
+        hideYtCtl();
+        ytAd = false; ytAdDismissed = false; ytAuto = false;
         player.stop();
         $('tv').classList.add('off');
         $('tv').classList.remove('loading');
@@ -672,6 +682,169 @@
         addRecent(next);
         openTv(next);
     }
+
+    // ---------------------------------------------------------------- controles de YouTube
+    function ytActive() {
+        return !!(tvStation && tvStation.youtube && player.yt && !$('tv').classList.contains('off'));
+    }
+    function ytState() {
+        try { return player.yt.getState(); } catch (e) { return null; }
+    }
+    function qualityLabel(q) {
+        var map = {
+            highres: '4K', hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p',
+            large: '480p', medium: '360p', small: '240p', tiny: '144p',
+            auto: 'Auto', default: 'Auto'
+        };
+        return map[q] || (q ? String(q) : 'Auto');
+    }
+    function renderTvHints(s) {
+        var h = $('osd-hints');
+        if (!h) return;
+        if (s && s.youtube) {
+            h.innerHTML = '<span><kbd>▲ ▼</kbd> Cambiar canal</span><span><kbd>OK</kbd> Controles</span><span><kbd>◀ ▶</kbd> ±10 s</span><span><kbd>Volver</kbd> Salir</span>';
+        } else {
+            h.innerHTML = '<span><kbd>▲ ▼</kbd> Cambiar canal</span><span><kbd>OK</kbd> Pausa</span><span><kbd>◀ ▶</kbd> Lista de canales</span><span><kbd>Volver</kbd> Salir</span>';
+        }
+    }
+    function ytCtlFocus() {
+        for (var i = 0; i < ytCtlBtns.length; i++) ytCtlBtns[i].classList.toggle('focus', i === ytCtlIdx);
+    }
+    function ytCtlBuild(st) {
+        st = st || {};
+        var acts = [];
+        if (st.ad) acts.push({ act: 'skip', label: 'Saltar anuncio', ad: true });
+        acts.push({ act: 'toggle', label: (st.state === 1 || st.state === 3) ? 'Pausa' : 'Reproducir' });
+        acts.push({ act: 'back10', label: '« 10 s' });
+        acts.push({ act: 'fwd10', label: '10 s »' });
+        acts.push({ act: 'mute', label: st.muted ? 'Sonido' : 'Silencio' });
+        acts.push({ act: 'quality', label: 'Calidad: ' + qualityLabel(st.quality) });
+        ytCtlActs = acts;
+        var row = $('yt-ctl-row');
+        row.innerHTML = '';
+        ytCtlBtns = acts.map(function (a) {
+            var b = document.createElement('div');
+            b.className = 'yt-btn' + (a.ad ? ' ad' : '');
+            b.textContent = a.label;
+            row.appendChild(b);
+            return b;
+        });
+        if (ytCtlIdx >= ytCtlBtns.length) ytCtlIdx = ytCtlBtns.length - 1;
+        if (ytCtlIdx < 0) ytCtlIdx = 0;
+        ytCtlFocus();
+    }
+    function ytCtlRefresh(st, force) {
+        st = st || {};
+        var sig = [st.ad ? 1 : 0, st.state, st.muted ? 1 : 0, st.quality || ''].join('|');
+        if (force || sig !== ytCtlSig) {
+            ytCtlSig = sig;
+            // Si estaba enfocado "Saltar anuncio" y el anuncio terminó, pasa a Pausa/Reproducir.
+            if (!st.ad && ytCtlActs[ytCtlIdx] && ytCtlActs[ytCtlIdx].act === 'skip') ytCtlIdx = 0;
+            ytCtlBuild(st);
+        }
+    }
+    function openYtCtl(focusSkip) {
+        if (!ytActive()) return;
+        var st = ytState() || {};
+        ytAd = !!st.ad;
+        if (focusSkip && st.ad) ytCtlIdx = 0;
+        $('yt-ctl').classList.remove('hidden');
+        $('osd').classList.add('show');
+        clearTimeout(osdT);
+        zone = 'ytctl';
+        setFocusEl(null);
+        ytCtlSig = '';
+        ytCtlRefresh(st, true);
+    }
+    function hideYtCtl() {
+        $('yt-ctl').classList.add('hidden');
+        ytCtlSig = '';
+        ytCtlActs = [];
+        ytCtlBtns = [];
+    }
+    function closeYtCtl() {
+        if (ytAd) ytAdDismissed = true;
+        hideYtCtl();
+        if (zone === 'ytctl') zone = 'tv';
+        ytAuto = false;
+        showOsd(2500);
+    }
+    function ytCtlAct(act) {
+        if (!ytActive()) return;
+        var st = ytState() || {};
+        if (act === 'skip') {
+            player.yt.skipAd();
+            // Si el anuncio sigue, YouTube lo marcó como no saltable: avisar en vez de fingir.
+            setTimeout(function () {
+                if (!ytActive()) return;
+                var s2 = ytState() || {};
+                if (s2.ad) toast('YouTube no permite saltar este anuncio');
+                else if (zone === 'ytctl') ytCtlRefresh(s2, true);
+            }, 1700);
+            return;
+        }
+        if (act === 'toggle') player.toggle();
+        else if (act === 'back10') player.yt.seekBy(-10);
+        else if (act === 'fwd10') player.yt.seekBy(10);
+        else if (act === 'mute') player.yt.toggleMute();
+        else if (act === 'quality') {
+            var qs = player.yt.getQualities() || [];
+            var order = ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny', 'default'];
+            var avail = order.filter(function (q) { return q === 'default' || qs.indexOf(q) >= 0; });
+            if (!avail.length) avail = ['default'];
+            var cur = st.quality || 'default';
+            var i = avail.indexOf(cur);
+            var next = avail[(i + 1) % avail.length];
+            player.yt.setQuality(next);
+            // Algunos reproductores embebidos ignoran el cambio: si no se aplicó, avisar.
+            setTimeout(function () {
+                if (!ytActive()) return;
+                var s2 = ytState() || {};
+                if (next !== 'default' && s2.quality && s2.quality !== next) {
+                    toast('Este reproductor no permite cambiar la calidad');
+                }
+                if (zone === 'ytctl') ytCtlRefresh(s2, true);
+            }, 3000);
+            return;
+        }
+        setTimeout(function () {
+            if (zone === 'ytctl' && ytActive()) ytCtlRefresh(ytState() || {}, true);
+        }, 450);
+    }
+    function ytPoll() {
+        if (!ytActive()) {
+            if (zone === 'ytctl') closeYtCtl();
+            return;
+        }
+        var st = ytState();
+        if (!st) return;
+        // Si el video ya tiene sonido (por cualquier vía), se limpia el aviso de autoplay mudo.
+        if (st.muted === false) ytMuted = false;
+        if (st.ad) {
+            var wasAd = ytAd;
+            ytAd = true;
+            if (!wasAd) {
+                ytAdDismissed = false;
+                if (zone === 'ytctl') { ytCtlIdx = 0; ytCtlRefresh(st, true); }
+            }
+            if (zone !== 'ytctl' && !ytAdDismissed) {
+                ytAuto = true;
+                openYtCtl(true);
+            } else if (zone === 'ytctl') {
+                ytCtlRefresh(st, false);
+            }
+            showOsd(4000);
+        } else {
+            if (ytAd) {
+                ytAd = false;
+                if (zone === 'ytctl' && ytAuto) { closeYtCtl(); return; }
+                if (zone === 'ytctl') { ytCtlIdx = 0; ytCtlRefresh(st, true); }
+            }
+            ytAdDismissed = false;
+            if (zone === 'ytctl') ytCtlRefresh(st, false);
+        }
+    }
+    setInterval(ytPoll, 900);
 
     // Lista de canales sobre el video (◀ ▶)
     var zapIdx = 0, zapCards = [];
@@ -805,6 +978,66 @@
         refreshFocus();
     }
 
+    // ---------------------------------------------------------------- diagnóstico en pantalla
+    // La TV no permite `sdb shell`, así que este panel muestra en el propio televisor
+    // lo que normalmente se vería en la consola: estado del reproductor y RADIO_LOG.
+    // Se abre/cierra con la tecla INFO del control.
+    var diagEl = null, diagTimer = 0;
+
+    function mediaInfo(el) {
+        if (!el) return '—';
+        var err = el.error ? el.error.code + '/' + (el.error.message || '') : 'no';
+        return 'ready=' + el.readyState + ' net=' + el.networkState +
+            ' paused=' + el.paused + ' err=' + err +
+            ' src=' + (el.currentSrc || el.src || '—');
+    }
+    function diagText() {
+        var cur = current();
+        var log = window.RADIO_LOG || [];
+        var lines = [
+            'TUNERIX · diagnóstico',
+            'hora: ' + new Date().toLocaleTimeString(),
+            'UA: ' + navigator.userAgent,
+            'zona: ' + zone + '  sección: ' + section + '  región: ' + region,
+            'estado reproductor: ' + playerState,
+            'emisora: ' + (cur ? cur.name + ' (' + cur.id + ', ' + cur.band + ')' : '—'),
+            'Hls: ' + (window.Hls ? ('sí' + (window.Hls.version ? ' v' + window.Hls.version : '')) : 'NO'),
+            'audio: ' + mediaInfo($('audio-player')),
+            'video: ' + mediaInfo($('video-player')),
+            '',
+            'RADIO_LOG (' + log.length + '):'
+        ];
+        var tail = log.slice(-14);
+        if (!tail.length) lines.push('  (vacío)');
+        for (var i = 0; i < tail.length; i++) lines.push('  ' + tail[i]);
+        lines.push('');
+        lines.push('INFO: cerrar');
+        return lines.join('\n');
+    }
+    function toggleDiag() {
+        if (!diagEl) {
+            diagEl = document.createElement('div');
+            diagEl.id = 'tv-diag';
+            diagEl.className = 'hidden';
+            diagEl.style.cssText = 'position:fixed;left:40px;top:40px;width:1400px;max-height:940px;' +
+                'overflow:hidden;background:rgba(0,0,0,.9);color:#a8ffb8;' +
+                'font:22px/1.32 monospace;padding:26px 32px;border-radius:16px;z-index:9999;' +
+                'white-space:pre-wrap;word-break:break-all;pointer-events:none;' +
+                'border:2px solid rgba(168,255,184,.4)';
+            document.body.appendChild(diagEl);
+        }
+        var show = diagEl.classList.contains('hidden');
+        if (show) {
+            diagEl.classList.remove('hidden');
+            diagEl.textContent = diagText();
+            diagTimer = setInterval(function () { diagEl.textContent = diagText(); }, 1000);
+        } else {
+            diagEl.classList.add('hidden');
+            clearInterval(diagTimer);
+            diagTimer = 0;
+        }
+    }
+
     // ---------------------------------------------------------------- teclado del control
     var backArmed = 0;
     function exitApp() {
@@ -821,6 +1054,7 @@
     }
     document.addEventListener('keydown', function (e) {
         var code = e.keyCode;
+        if (code === KEY.INFO) { toggleDiag(); return; }
         if ([KEY.LEFT, KEY.UP, KEY.RIGHT, KEY.DOWN, KEY.ENTER, KEY.BACK, KEY.BACKSPACE].indexOf(code) >= 0) e.preventDefault();
         // Flechas: si la TV todavía no terminó de dibujar el movimiento anterior, se descarta
         // (así mantener apretada una flecha no deja una cola de movimientos atrasados).
@@ -850,6 +1084,24 @@
                 if (back) { closeTv(); return; }
                 if (code === KEY.UP || code === KEY.CH_UP) { tvStep(-1); return; }
                 if (code === KEY.DOWN || code === KEY.CH_DOWN) { tvStep(1); return; }
+                if (tvStation && tvStation.youtube) {
+                    if (code === KEY.LEFT) { player.yt.seekBy(-10); showOsd(2500); return; }
+                    if (code === KEY.RIGHT) { player.yt.seekBy(10); showOsd(2500); return; }
+                    if (code === KEY.ENTER) {
+                        if (!$('tv-error').classList.contains('hidden')) { openTv(tvStation); return; }
+                        // Arrancó silenciado por la política de autoplay: OK activa el audio.
+                        if (ytMuted) {
+                            try { window.dispatchEvent(new CustomEvent('tunerix:yt-cmd', { detail: { cmd: 'unmute' } })); } catch (e2) {}
+                            ytMuted = false;
+                            showOsd(3000); return;
+                        }
+                        var yst = ytState() || {};
+                        openYtCtl(!!yst.ad);
+                        return;
+                    }
+                    showOsd(3000);
+                    return;
+                }
                 if (code === KEY.LEFT || code === KEY.RIGHT) { openZap(); return; }
                 if (code === KEY.ENTER) {
                     if (!$('tv-error').classList.contains('hidden')) { openTv(tvStation); return; }
@@ -860,6 +1112,19 @@
                     player.toggle(); showOsd(3000); return;
                 }
                 showOsd(3000);
+                return;
+
+            case 'ytctl':
+                if (back) { closeYtCtl(); return; }
+                if (code === KEY.LEFT) { ytCtlIdx = (ytCtlIdx - 1 + ytCtlBtns.length) % ytCtlBtns.length; ytAuto = false; ytCtlFocus(); return; }
+                if (code === KEY.RIGHT) { ytCtlIdx = (ytCtlIdx + 1) % ytCtlBtns.length; ytAuto = false; ytCtlFocus(); return; }
+                if (code === KEY.UP || code === KEY.CH_UP) { closeYtCtl(); tvStep(-1); return; }
+                if (code === KEY.DOWN || code === KEY.CH_DOWN) { closeYtCtl(); tvStep(1); return; }
+                if (code === KEY.ENTER) {
+                    var ya = ytCtlActs[ytCtlIdx];
+                    if (ya) { ytAuto = false; ytCtlAct(ya.act); }
+                    return;
+                }
                 return;
 
             case 'zap':
@@ -991,6 +1256,7 @@
     // Acceso para diagnóstico (consola / build de prueba)
     window.TunerixTV = {
         player: player,
+        diag: toggleDiag,
         state: function () { var f = focusedStation(); return { zone: zone, section: section, region: region, row: rowIdx, col: rows[rowIdx] ? rows[rowIdx].col : -1, focus: f && f.id, playerState: playerState, current: current() && current().id }; },
         open: function (id) { var s = activeById(id); if (s) play(s); return !!s; },
     };

@@ -221,6 +221,15 @@ kbd {
 .zap .card { width: 320px; }
 .zap .card .card-art { width: 320px; height: 180px; }
 
+/* ---------------------------------------------------------------- controles de YouTube */
+.yt-ctl { position: absolute; left: 70px; right: 70px; bottom: 120px; z-index: 56; }
+.yt-ctl-row { display: flex; align-items: center; justify-content: center; }
+.yt-btn { height: 76px; margin: 0 9px; padding: 0 28px; border-radius: 14px; background: rgba(23,23,31,.94); color: #fff; font-size: 27px; font-weight: 700; display: flex; align-items: center; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.yt-btn.focus { background: #fff; color: #0b0b10; box-shadow: 0 0 0 5px var(--brand); }
+.yt-btn.ad { background: var(--brand); color: #fff; }
+.yt-btn.ad.focus { background: #fff; color: var(--brand); }
+.yt-ctl-hint { margin-top: 18px; text-align: center; font-size: 21px; color: #ddd; text-shadow: 0 2px 8px #000; }
+
 /* ---------------------------------------------------------------- modal país */
 .modal { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 60; background: rgba(0,0,0,.82); }
 .modal-card { position: absolute; left: 50%; top: 90px; bottom: 90px; width: 720px; margin-left: -360px; padding: 44px 0 0; border-radius: 24px; background: var(--surface); overflow: hidden; }

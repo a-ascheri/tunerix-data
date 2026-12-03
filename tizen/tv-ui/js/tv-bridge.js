@@ -10,7 +10,7 @@
 //    configurado, todo pedido que la app quiera hacer CON Referer (fetch o XHR,
 //    incluidos los de hls.js) se redirige por el proxy, que lo agrega.
 //
-// Escrito en ES2017 (Chrome 69 de Tizen 5.5): sin ?. ni ??.
+// Escrito en ES2017 (Chromium 63 de Tizen 5.0): sin ?. ni ??, ni flatMap.
 // ============================================================
 (function () {
     'use strict';
@@ -31,6 +31,10 @@
         var events = opts.events || {};
         var state = -1;
         var data = { title: '', author: '' };
+        var last = {
+            time: 0, duration: 0, state: -1, quality: '', qualities: [],
+            muted: false, volume: 100, rate: 1, ad: false, adDur: 0, adTime: 0
+        };
         var ready = false;
         var queue = [];
         var el = typeof mount === 'string' ? document.getElementById(mount) : mount;
@@ -70,6 +74,14 @@
                 // Con el título, YouTube ya cargó el video (aunque después no avise "reproduciendo")
                 if (m.title) { try { window.dispatchEvent(new CustomEvent('tunerix:yt-loaded')); } catch (e) {} }
                 if (events.onStateChange) events.onStateChange({ target: self, data: state });
+            } else if (m.ev === 'tick') {
+                if (m.data && typeof m.data === 'object') {
+                    last = m.data;
+                    if (typeof last.state === 'number' && last.state >= 0) state = last.state;
+                }
+                if (events.onTick) events.onTick({ target: self, data: last });
+            } else if (m.ev === 'skip') {
+                if (events.onSkip) events.onSkip({ target: self, data: m.data || {} });
             } else if (m.ev === 'error') {
                 if (events.onError) events.onError({ target: self, data: Number(m.data) });
             } else if (m.ev === 'diag') {
@@ -96,6 +108,29 @@
         this.setVolume = function (v) { send({ cmd: 'volume', v: Math.max(0, Math.min(100, Number(v) || 0)) }); };
         this.getPlayerState = function () { return state; };
         this.getVideoData = function () { return data; };
+
+        // --- API extendida para los controles de la TV ---
+        // La página alojada manda un "tick" con el estado completo; acá se cachea.
+        this.getDuration = function (type) {
+            return Number(type) === 2 ? (Number(last.adDur) || 0) : (Number(last.duration) || 0);
+        };
+        this.getCurrentTime = function (type) {
+            return Number(type) === 2 ? (Number(last.adTime) || 0) : (Number(last.time) || 0);
+        };
+        this.getPlaybackQuality = function () { return last.quality || ''; };
+        this.getAvailableQualityLevels = function () { return (last.qualities || []).slice(); };
+        this.isMuted = function () { return !!last.muted; };
+        this.getVolume = function () { return Number(last.volume) || 0; };
+        this.getPlaybackRate = function () { return Number(last.rate) || 1; };
+        this.seekTo = function (seconds, allowSeekAhead, x, playerType) {
+            send({ cmd: 'seek', v: Math.max(0, Number(seconds) || 0), ad: Number(playerType) === 2 });
+        };
+        this.setPlaybackQuality = function (q) { send({ cmd: 'quality', v: String(q || '') }); };
+        this.setPlaybackRate = function (r) { send({ cmd: 'rate', v: Math.max(0.25, Math.min(2, Number(r) || 1)) }); };
+        this.mute = function () { send({ cmd: 'mute', v: 1 }); };
+        this.unMute = function () { send({ cmd: 'mute', v: 0 }); };
+        this.skipAd = function () { send({ cmd: 'skip' }); };
+
         this.destroy = function () {
             clearTimeout(readyT);
             window.removeEventListener('message', onMsg);
