@@ -5,10 +5,15 @@
   Esta página se publica con GitHub Pages (https) y la app la carga en un iframe:
     https://<usuario>.github.io/tunerix-data/tv/yt.html#v=<videoId>
   Protocolo con la app (postMessage, JSON):
-    app  → página: {cmd:'play'|'pause'|'load'|'volume'|'unmute', id?, v?}
-    página → app : {ev:'ready'|'state'|'error'|'muted'|'diag', data?, title?, author?, msg?}
+    app  → página: {cmd:'play'|'pause'|'toggle'|'load'|'volume'|'mute'|'unmute'|'seek'|'quality'|'rate'|'skip'|'state', id?, v?, d?, ad?}
+    página → app : {ev:'ready'|'state'|'tick'|'skip'|'error'|'muted'|'diag', data?, title?, author?, msg?}
   Si el video no arranca en 8 s se reintenta silenciado (autoplay de Chrome 69 en la TV)
   y después se intenta activar el sonido; 'diag' informa qué pasó.
+  Los controles nativos quedan visibles (controls:1) y el teclado habilitado (disablekb:0),
+  pero el control remoto de la TV no tiene Tab: por eso la app trae su propio panel.
+  El salto de anuncios usa playerType 2 (el reproductor del anuncio) en seekTo: así se
+  mueve EL ANUNCIO al final, no el video principal. Si YouTube lo marca como no saltable,
+  el propio player ignora el seek y la app lo informa.
 -->
 <html lang="es">
 <head>
@@ -27,6 +32,7 @@
     var parentWin = window.parent;
     var player = null;
     var state = -1;
+    var tickT = 0;
     var watchT = 0;
     var mutedByUs = false;      // lo silenciamos nosotros para poder arrancar
     var unmuteTried = false;
@@ -35,6 +41,7 @@
 
     function up(msg) { try { parentWin.postMessage(JSON.stringify(msg), '*'); } catch (e) {} }
     function diag(msg) { up({ ev: 'diag', msg: String(msg).slice(0, 300) }); }
+    function num(v, d) { v = Number(v); return isNaN(v) ? d : v; }
 
     var m = /[#&]v=([A-Za-z0-9_-]{11})/.exec(location.hash);
     var videoId = m ? m[1] : '';
@@ -61,6 +68,58 @@
         } catch (e) { diag('autoplay: no se pudo probar (' + e + ')'); }
     })();
 
+    // playerType 1 = video principal, playerType 2 = anuncio.
+    // getDuration(2) devuelve la duración del anuncio cuando hay uno; si no, cae al principal.
+    function adInfo() {
+        var main = 0, ad = 0, adTime = 0;
+        try { main = num(player.getDuration(1), 0); } catch (e) {}
+        try { ad = num(player.getDuration(2), 0); } catch (e) {}
+        try { adTime = num(player.getCurrentTime(2), 0); } catch (e) {}
+        var isAd = ad > 0 && (main <= 0 || Math.abs(ad - main) > 1);
+        return { isAd: isAd, main: main, ad: ad, adTime: adTime };
+    }
+
+    function readState() {
+        var s = {
+            time: 0, duration: 0, state: -1, quality: '', qualities: [],
+            muted: false, volume: 100, rate: 1, ad: false, adDur: 0, adTime: 0
+        };
+        if (!player) return s;
+        try { s.time = num(player.getCurrentTime(1), 0); } catch (e) {}
+        try { s.duration = num(player.getDuration(1), 0); } catch (e) {}
+        try { s.state = player.getPlayerState(); } catch (e) {}
+        try { s.quality = player.getPlaybackQuality ? player.getPlaybackQuality() : ''; } catch (e) {}
+        try { s.qualities = player.getAvailableQualityLevels ? player.getAvailableQualityLevels() : []; } catch (e) {}
+        try { s.muted = player.isMuted ? !!player.isMuted() : false; } catch (e) {}
+        try { s.volume = player.getVolume ? num(player.getVolume(), 100) : 100; } catch (e) {}
+        try { s.rate = player.getPlaybackRate ? num(player.getPlaybackRate(), 1) : 1; } catch (e) {}
+        var a = adInfo();
+        s.ad = a.isAd;
+        s.adDur = a.ad;
+        s.adTime = a.adTime;
+        return s;
+    }
+
+    function sendTick() { up({ ev: 'tick', data: readState() }); }
+
+    // Salta el anuncio moviendo SU reproductor (playerType 2) al final.
+    // El cuarto argumento de seekTo es el playerType (ver base.js: RW usa `e`).
+    function skipAd() {
+        var before = adInfo();
+        if (!before.isAd) {
+            up({ ev: 'skip', data: { ok: false, why: 'noad', before: before } });
+            return;
+        }
+        try { player.seekTo(Math.max(0, before.ad - 0.4), true, null, 2); } catch (e) {}
+        setTimeout(function () {
+            var after = adInfo();
+            if (after.isAd) {
+                try { player.seekTo(after.ad, true, null, 2); } catch (e) {}
+            }
+            up({ ev: 'skip', data: { ok: !after.isAd, before: before, after: after } });
+        }, 1000);
+    }
+
     // Respaldo: en la TV, desde https, YouTube a veces reproduce pero NO manda los cambios de
     // estado (queda en -1). Si el tiempo del video avanza, se informa "reproduciendo" igual.
     function watchProgress() {
@@ -86,6 +145,7 @@
             clearTimeout(watchT);
             if (mutedByUs && !unmuteTried) { unmuteTried = true; setTimeout(function () { tryUnmute('auto'); }, 1000); }
         }
+        sendTick();
     }
 
     // Si el video no llega a "reproduciendo" en 8 s Y la prueba confirmó que el autoplay con
@@ -127,11 +187,29 @@
     window.onYouTubeIframeAPIReady = function () {
         player = new YT.Player('p', {
             width: '100%', height: '100%', videoId: videoId,
-            // origin: YouTube lo usa para mandarle a esta página los cambios de estado.
-            playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, iv_load_policy: 3, disablekb: 1,
-                          enablejsapi: 1, origin: location.origin, widget_referrer: location.href.split('#')[0] },
+            playerVars: {
+                autoplay: 1,
+                controls: 1,          // controles nativos visibles (incluye "Saltar" de los anuncios)
+                disablekb: 0,         // YouTube recibe el teclado cuando su iframe tiene foco
+                playsinline: 1,
+                rel: 0,
+                modestbranding: 1,
+                fs: 0,
+                iv_load_policy: 3,
+                enablejsapi: 1,
+                // origin / widget_referrer: YouTube los usa para mandarle a esta página los estados.
+                origin: location.origin,
+                widget_referrer: location.href.split('#')[0]
+            },
             events: {
-                onReady: function () { up({ ev: 'ready' }); arm(); watchProgress(); },
+                onReady: function () {
+                    up({ ev: 'ready' });
+                    arm();
+                    watchProgress();
+                    sendTick();
+                    clearInterval(tickT);
+                    tickT = setInterval(sendTick, 700);
+                },
                 onStateChange: function (e) { setState(e.data); },
                 onError: function (e) { diag('onError ' + e.data); up({ ev: 'error', data: e.data }); }
             }
@@ -146,9 +224,24 @@
         try {
             if (c.cmd === 'play') { player.playVideo(); arm(); }
             else if (c.cmd === 'pause') { clearTimeout(watchT); player.pauseVideo(); }
+            else if (c.cmd === 'toggle') {
+                var st = player.getPlayerState();
+                if (st === 1 || st === 3) { clearTimeout(watchT); player.pauseVideo(); }
+                else { player.playVideo(); arm(); }
+            }
             else if (c.cmd === 'load' && VID_OK.test(String(c.id))) { lastTime = -1; player.loadVideoById(c.id); arm(); }
-            else if (c.cmd === 'volume') player.setVolume(Math.max(0, Math.min(100, Number(c.v) || 0)));
+            else if (c.cmd === 'volume') player.setVolume(Math.max(0, Math.min(100, num(c.v, 0))));
             else if (c.cmd === 'unmute') tryUnmute('pedido de la app');
+            else if (c.cmd === 'mute') { if (c.v) player.mute(); else player.unMute(); }
+            else if (c.cmd === 'seek') {
+                var t = (c.d != null) ? (num(player.getCurrentTime(1), 0) + num(c.d, 0)) : num(c.v, 0);
+                if (c.ad) player.seekTo(Math.max(0, t), true, null, 2);
+                else player.seekTo(Math.max(0, t), true);
+            }
+            else if (c.cmd === 'quality') player.setPlaybackQuality(String(c.v || ''));
+            else if (c.cmd === 'rate') player.setPlaybackRate(Math.max(0.25, Math.min(2, num(c.v, 1))));
+            else if (c.cmd === 'skip') skipAd();
+            else if (c.cmd === 'state') sendTick();
         } catch (_) {}
     });
 })();

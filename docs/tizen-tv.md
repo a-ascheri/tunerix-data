@@ -233,10 +233,38 @@ cd tizen
 
 ### Qué hace el build
 
-1. Copia `app/www` (motor de reproducción, datos e imágenes: la fuente única).
+1. En Windows, arma el bundle con `tizen/bundle.ps1` (el mismo que usa `dev.ps1`):
+   copia `app/www` (motor de reproducción, datos e imágenes: la fuente única).
 2. Encima copia `tizen/tv-ui/`, la interfaz para TV, que reemplaza `index.html`.
 3. Agrega `tizen/config.xml` y `tizen/icon.png`.
 4. Firma con el perfil Samsung y genera `tizen/Tunerix.wgt`.
+
+### Probar en local (sin TV)
+
+Sirve para revisar la interfaz, la navegación con teclado y la reproducción en el
+navegador de la PC, con las DevTools abiertas. Usa el mismo bundle que el `.wgt`.
+
+```powershell
+cd tizen
+.\dev.ps1
+```
+
+Abre `http://127.0.0.1:8085/`. Opciones:
+
+```powershell
+.\dev.ps1 -Port 9000   # otro puerto
+.\dev.ps1 -NoOpen      # no abre el navegador solo
+.\dev.ps1 -NoBundle    # sirve el build actual, sin rearmarlo
+```
+
+La navegación es con el teclado: flechas para moverse, **Enter** para entrar,
+**Backspace** para volver. En la consola del navegador, `window.RADIO_LOG` muestra
+el registro del reproductor y `window.TunerixTV.state()` el estado de la interfaz.
+
+> En local se pierden dos cosas propias de la TV: YouTube necesita la página
+> `docs/tv/yt.html` publicada y Telefe necesita el proxy de Referer. Para validar
+> eso hay que instalar en el televisor.
+
 
 ### Comandos sueltos
 
@@ -323,6 +351,11 @@ Si otro canal necesitara Referer, hay que agregar su host en **dos** lugares:
 | `There is no connected target` | No se hizo `sdb connect` | `sdb connect <ip>:26101` |
 | Canal de YouTube: "No se pudo reproducir" | La página `tv/yt.html` no está publicada | Paso 7 |
 | Telefe: "exige un proxy de Referer" | `refererProxy` vacío | Paso 8 |
+| Radio queda en "Conectando…" y nunca suena | El motor usaba APIs que no existen en Chromium 63 (`flatMap`, `AbortController`) | Actualizar `app/www/js/player.js` y `nowplaying.js`; el error queda en `RADIO_LOG` |
+
+> En la TV, la tecla **INFO** del control abre un panel de diagnóstico con la versión
+> del navegador, el estado del reproductor y las últimas líneas de `RADIO_LOG`.
+> Vuelve a pulsar INFO para cerrarlo.
 
 ---
 
@@ -337,7 +370,7 @@ app/www/                 Motor y datos compartidos con la APK (no se duplican)
 tizen/
   config.xml               manifiesto (package tunerixApp, perfil tv-samsung)
   tv-ui/index.html         interfaz para TV
-  tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chrome 69
+  tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chromium 63
   tv-ui/js/tv-app.js       navegación con el control remoto
   tv-ui/js/tv-bridge.js    puente de YouTube y de Referer para Tizen
   tv-ui/js/tv-config.js    URLs de la página de YouTube y del proxy
@@ -347,9 +380,12 @@ docs/tv/
   referer-proxy-worker.js  proxy de Referer (Cloudflare Workers)
 ```
 
-**Navegador de la TV:** Tizen 5.5 usa **Chrome 69**. No soporta `?.`, `??`, `gap`
-en flexbox, `aspect-ratio`, `backdrop-filter` ni `:focus-visible`. Por eso la UI
-móvil se veía rota en la TV y la interfaz `tv-ui` está escrita sin nada de eso.
+**Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
+Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
+`gap` en flexbox, `aspect-ratio`, `backdrop-filter` ni `:focus-visible`. Por eso la
+UI móvil se veía rota en la TV y la interfaz `tv-ui` está escrita sin nada de eso.
+El motor compartido (`app/www/js`) también tiene que respetarlo: si se usa una API
+más nueva, el `play()` queda en silencio en "loading" y la radio nunca arranca.
 
 **Rendimiento (medido en la TV de prueba):** el procesador de la TV es muy lento
 para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
@@ -379,3 +415,4 @@ el peor cuadro baja a unos **30–70 ms**. Reglas para tocar `tv.css` y `tv-app.
 | Radio | ▲ ▼ | Radio anterior / siguiente |
 | Radio | Volver | Seguir navegando (sigue sonando) |
 | Cualquiera | ⏯ Play/Pausa | Pausar / reanudar |
+| Cualquiera | INFO | Abrir / cerrar el panel de diagnóstico |

@@ -67,6 +67,31 @@
             return VID_OK.test(String(id || '')) ? id : null;
         }
 
+        function num(v, d) { v = Number(v); return isNaN(v) ? d : v; }
+
+        // YouTube usa dos "reproductores": 1 = video principal, 2 = anuncio.
+        // getDuration(2) devuelve la duración del anuncio cuando hay uno; si no, la del video.
+        // Un anuncio se detecta porque su duración no coincide con la del video principal.
+        function adInfo() {
+            if (!player) return { isAd: false, main: 0, ad: 0, adTime: 0 };
+            let main = 0, ad = 0, adTime = 0;
+            try { main = num(player.getDuration(1), 0); } catch (_) {}
+            try { ad = num(player.getDuration(2), 0); } catch (_) {}
+            try { adTime = num(player.getCurrentTime(2), 0); } catch (_) {}
+            const isAd = ad > 0 && (main <= 0 || Math.abs(ad - main) > 1);
+            return { isAd, main, ad, adTime };
+        }
+
+        // seekTo con playerType: 2 mueve EL ANUNCIO, no el video principal.
+        function seekToType(t, ad) {
+            if (!player || !ready) return;
+            t = Math.max(0, num(t, 0));
+            try {
+                if (ad) player.seekTo(t, true, null, 2);
+                else player.seekTo(t, true);
+            } catch (_) {}
+        }
+
         function applyVolume() {
             if (player && ready && vol != null && player.setVolume) {
                 try { player.setVolume(Math.round(vol * 100)); } catch (_) {}
@@ -215,6 +240,80 @@
             setVolume(v) {
                 vol = Math.max(0, Math.min(1, Number(v)));
                 applyVolume();
+            },
+
+            // ---------- Controles de TV (los usa el panel de tizen/tv-ui) ----------
+            // Estado combinado del reproductor. En la TV el bridge lo arma con los "tick"
+            // que manda la página alojada; fuera de la TV se lee directo de la API de YouTube.
+            getState() {
+                const out = {
+                    active: !!(current && player && ready),
+                    time: 0, duration: 0, state: -1,
+                    quality: '', qualities: [], muted: false, volume: 100, rate: 1,
+                    ad: false, adDur: 0, adTime: 0,
+                };
+                if (!current || !player || !ready) return out;
+                try { out.time = num(player.getCurrentTime(1), 0); } catch (_) {}
+                try { out.duration = num(player.getDuration(1), 0); } catch (_) {}
+                try { out.state = player.getPlayerState(); } catch (_) {}
+                try { out.quality = player.getPlaybackQuality ? player.getPlaybackQuality() : ''; } catch (_) {}
+                try { out.qualities = (player.getAvailableQualityLevels ? player.getAvailableQualityLevels() : []) || []; } catch (_) {}
+                try { out.muted = player.isMuted ? !!player.isMuted() : false; } catch (_) {}
+                try { out.volume = player.getVolume ? num(player.getVolume(), 100) : 100; } catch (_) {}
+                try { out.rate = player.getPlaybackRate ? num(player.getPlaybackRate(), 1) : 1; } catch (_) {}
+                const a = adInfo();
+                out.ad = a.isAd; out.adDur = a.ad; out.adTime = a.adTime;
+                return out;
+            },
+
+            getQualities() {
+                if (!player || !ready) return [];
+                try { return (player.getAvailableQualityLevels ? player.getAvailableQualityLevels() : []) || []; } catch (_) { return []; }
+            },
+
+            setQuality(q) {
+                if (!player || !ready) return;
+                try { player.setPlaybackQuality(String(q || '')); } catch (_) {}
+            },
+
+            seekBy(d) {
+                if (!player || !ready) return;
+                const a = adInfo();
+                let t = 0;
+                try { t = num(player.getCurrentTime(a.isAd ? 2 : 1), 0); } catch (_) {}
+                seekToType(t + num(d, 0), a.isAd);
+            },
+
+            seekTo(t) {
+                if (!player || !ready) return;
+                seekToType(t, adInfo().isAd);
+            },
+
+            toggleMute() {
+                if (!player || !ready) return;
+                try {
+                    if (player.isMuted && player.isMuted()) player.unMute();
+                    else player.mute();
+                } catch (_) {}
+            },
+
+            setMuted(m) {
+                if (!player || !ready) return;
+                try { if (m) player.mute(); else player.unMute(); } catch (_) {}
+            },
+
+            // Salta el anuncio moviendo el reproductor DEL ANUNCIO (playerType 2) al final.
+            // Si YouTube marca el anuncio como no saltable, el player ignora el seek.
+            skipAd() {
+                if (!player || !ready) return false;
+                // En la TV el bridge tiene su propio skip (la página alojada lo reintenta).
+                // Se lo llama aunque el último "tick" diga que no hay anuncio: el panel
+                // decidió con el estado que tenía y la página verifica el anuncio real.
+                if (player.skipAd) { try { player.skipAd(); return true; } catch (_) {} }
+                const a = adInfo();
+                if (!a.isAd) return false;
+                seekToType(Math.max(0, a.ad - 0.4), true);
+                return true;
             },
 
             // ✕: cancela la carga o la reproducción YA (el iframe se destruye); `current` queda para poder reanudar

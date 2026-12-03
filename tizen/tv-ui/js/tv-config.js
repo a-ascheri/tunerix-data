@@ -12,6 +12,13 @@
     // Se publica con GitHub Pages de este repo (Settings → Pages → main, carpeta /docs).
     T.ytHostUrl = 'https://a-ascheri.github.io/tunerix-data/tv/yt.html';
 
+    // Solo para pruebas locales: ?yt=http://127.0.0.1:8090/yt.html
+    // En la TV (file://) no hay query string, así que sigue usando la página publicada.
+    try {
+        var ytq = /[?&]yt=([^&]+)/.exec(location.search);
+        if (ytq) T.ytHostUrl = decodeURIComponent(ytq[1]);
+    } catch (e) {}
+
     // Proxy que agrega el Referer que exigen algunos canales (Telefe / Mediastream).
     // La TV descarta el header Referer de los pedidos, así que sin esto Telefe responde 403.
     // Código listo para Cloudflare Workers en docs/tv/referer-proxy-worker.js.

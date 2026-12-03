@@ -45,6 +45,16 @@
         window.Capacitor.isNativePlatform() && window.Capacitor.Plugins &&
         window.Capacitor.Plugins.CapacitorHttp) || null;
 
+    // AbortController existe desde Chromium 66; la TV (Tizen 5.0) trae Chromium 63.
+    // Sin este respaldo, la consulta de "qué suena" lanzaba un TypeError en la TV.
+    function makeAbort() {
+        if (window.AbortController) {
+            const c = new AbortController();
+            return { signal: c.signal, abort: function () { c.abort(); } };
+        }
+        return { signal: undefined, abort: function () {} };
+    }
+
     async function getText(url, headers) {
         const nh = nativeHttp();
         if (nh) {
@@ -57,7 +67,7 @@
                 else throw e;
             }
         }
-        const ctl = new AbortController();
+        const ctl = makeAbort();
         const t = setTimeout(() => ctl.abort(), TIMEOUT);
         try {
             const res = await fetch(url, { signal: ctl.signal, cache: 'no-store', headers });
@@ -229,7 +239,7 @@
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             return icyTitle(bytes, metaint, nk ? r.headers[nk] : '');
         }
-        const ctl = new AbortController();
+        const ctl = makeAbort();
         const timer = setTimeout(() => ctl.abort(), TIMEOUT + 3000);
         try {
             const res = await fetch(m.url, { headers: { 'Icy-MetaData': '1' }, signal: ctl.signal, cache: 'no-store' });

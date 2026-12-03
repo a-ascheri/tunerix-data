@@ -187,12 +187,16 @@ window.createPlayer = function (audio, onState, onTrack, video) {
     const isHls = (u) => /\.m3u8(\?|$)/i.test(u);
     const inApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     function buildAttempts(list, isTv) {
-        return [].concat(list).flatMap(u => {
-            if (!isHls(u)) return [{ url: u, mode: 'direct' }];
-            if (isTv) return [{ url: u, mode: 'hls' }];
-            return inApp() ? [{ url: u, mode: 'native' }, { url: u, mode: 'hls' }]
-                           : [{ url: u, mode: 'hls' }, { url: u, mode: 'native' }];
+        // Sin Array.prototype.flatMap: la TV (Tizen 5.0 / Chromium 63) no lo tiene y
+        // el play() quedaba en "loading" para siempre al lanzar un TypeError.
+        const out = [];
+        [].concat(list).forEach(u => {
+            if (!isHls(u)) { out.push({ url: u, mode: 'direct' }); return; }
+            if (isTv) { out.push({ url: u, mode: 'hls' }); return; }
+            if (inApp()) { out.push({ url: u, mode: 'native' }, { url: u, mode: 'hls' }); }
+            else { out.push({ url: u, mode: 'hls' }, { url: u, mode: 'native' }); }
         });
+        return out;
     }
     function destroyHls() { if (hls) { hls.destroy(); hls = null; } }
 
@@ -495,14 +499,25 @@ window.createPlayer = function (audio, onState, onTrack, video) {
             setPlaybackState('playing');
             set('loading');
 
-            const prep = await prepareUrls(station);
-            if (current !== station || mySeq !== playSeq) return;   // cambió de emisora o se canceló con ✕
-            attemptHeaders = prep.headers;
-            reResolved = false;
-            mediaReloads = 0;
-            urls = buildAttempts(prep.list, station.band === 'tv');
-            idx = 0;
-            load();
+            try {
+                const prep = await prepareUrls(station);
+                if (current !== station || mySeq !== playSeq) return;   // cambió de emisora o se canceló con ✕
+                attemptHeaders = prep.headers;
+                reResolved = false;
+                mediaReloads = 0;
+                urls = buildAttempts(prep.list, station.band === 'tv');
+                idx = 0;
+                load();
+            } catch (e) {
+                // Si falla la preparación (resolver, URL inválida, API ausente en la TV), antes
+                // quedaba "loading" para siempre: el rechazo de la promesa era invisible.
+                if (current !== station || mySeq !== playSeq) return;
+                log('no se pudo iniciar ' + station.name + ': ' + ((e && e.message) || e));
+                attempt++;
+                destroyHls();
+                np.stop();
+                set('error');
+            }
         },
         toggle() {
             if (!current) return;
@@ -614,6 +629,18 @@ window.createPlayer = function (audio, onState, onTrack, video) {
         setVolume(v) {
             if (ytApi && ytApi.current) return ytApi.setVolume(v);
             (activeApi || webApi).setVolume(v);
+        },
+        // Controles finos de YouTube para la TV (anuncios, calidad, salto, silencio).
+        // El panel de tizen/tv-ui los usa solo cuando el canal actual es de YouTube.
+        yt: {
+            getState() { return (ytApi && ytApi.getState) ? ytApi.getState() : null; },
+            getQualities() { return (ytApi && ytApi.getQualities) ? ytApi.getQualities() : []; },
+            setQuality(q) { if (ytApi && ytApi.setQuality) ytApi.setQuality(q); },
+            seekBy(d) { if (ytApi && ytApi.seekBy) ytApi.seekBy(d); },
+            seekTo(t) { if (ytApi && ytApi.seekTo) ytApi.seekTo(t); },
+            toggleMute() { if (ytApi && ytApi.toggleMute) ytApi.toggleMute(); },
+            setMuted(m) { if (ytApi && ytApi.setMuted) ytApi.setMuted(m); },
+            skipAd() { return (ytApi && ytApi.skipAd) ? ytApi.skipAd() : false; },
         },
         restore() { return nativeApi ? nativeApi.restore() : Promise.resolve(); },
     };

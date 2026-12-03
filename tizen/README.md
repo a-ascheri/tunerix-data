@@ -21,6 +21,17 @@ instalar, YouTube y Telefe): [`../docs/tizen-tv.md`](../docs/tizen-tv.md)
 
 Valores por defecto: perfil de firma `tunerix3-samsung`, TV `10.0.0.199:26101`.
 
+## Probar en la PC
+
+```powershell
+cd tizen
+.\dev.ps1
+```
+
+Arma en `tizen\build` el mismo contenido que el `.wgt` y lo sirve en
+`http://127.0.0.1:8085/` para abrirlo con las DevTools. Requiere Node.js.
+Opciones: `-Port`, `-NoOpen`, `-NoBundle` (ver la guía).
+
 ## Estructura
 
 ```
@@ -35,6 +46,9 @@ tizen/
     js/tv-config.js   URL de la página de YouTube y del proxy de Referer
   build.sh          Build + firma + instalación (macOS/Linux)
   build.ps1         Lo mismo para Windows
+  bundle.ps1        Arma el contenido de build/ (lo usan build.ps1 y dev.ps1)
+  dev.ps1           Sirve build/ en local para probar sin TV
+  dev-server.js     Servidor estático mínimo (Node.js, sin dependencias)
   build/            Salida temporal (no se versiona)
   Tunerix.wgt       Paquete firmado (no se versiona)
 ```
