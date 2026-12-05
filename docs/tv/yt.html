@@ -155,16 +155,17 @@
         try {
             f.setAttribute('tabindex', '0');
             f.focus();
-            // En Chrome de escritorio el iframe queda como activeElement. En la TV el
-            // contentWindow.focus() puede tirar SecurityError: eso NO significa que el
-            // foco haya fallado, así que se prueba por separado y se informa el estado real.
+            // Verificación real: el iframe debe ser activeElement Y no debe haber error
             ok = (document.activeElement === f);
         } catch (e) {
             diag('focus: ' + e);
         }
+        // En la TV contentWindow.focus() tira SecurityError cross-origin.
+        // NO marcar ok=true si falla: que la app sepa que el foco es dudoso.
         try {
             if (f.contentWindow) f.contentWindow.focus();
-            ok = true;
+            // Si llegamos acá sin error, confirmamos; si tira, ok se queda como estaba.
+            ok = ok || (document.activeElement === f);
         } catch (e2) {
             diag('focus contentWindow: ' + e2);
         }
