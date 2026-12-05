@@ -1324,6 +1324,23 @@
         if (!document.hidden && window.RemoteStations) RemoteStations.refresh(applyStations, { minMinutes: 10 });
     });
 
+    // Tecla física "Volver" en Tizen TV (llega como tizenhwkey, no keydown)
+    document.addEventListener('tizenhwkey', function (e) {
+        if (!e || e.keyName !== 'back') return;
+        if (zone === 'tv' || zone === 'ytctl') { closeTv(); return; }
+        if (zone === 'np') { closeNp(); return; }
+        if (zone === 'modal') { closeModal(false); return; }
+        if (zone === 'side') {
+            if (section !== 'home') { sideIdx = 1; showSection('home'); return; }
+            if (Date.now() - backArmed < 2500) { exitApp(); return; }
+            backArmed = Date.now();
+            toast('Pulsá Volver otra vez para salir de Tunerix');
+            return;
+        }
+        if (zone === 'rows') { prevZone = 'rows'; zone = 'side'; refreshFocus(); return; }
+        if (zone === 'spot') { prevZone = 'spot'; zone = 'side'; refreshFocus(); return; }
+    });
+
     // ---------------------------------------------------------------- datos remotos
     function applyStations() {
         regions = Catalog.regions();
