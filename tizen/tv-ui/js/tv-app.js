@@ -123,7 +123,7 @@
     var tvChIdx = 0, tvChCards = [];
     var ytAd = false, ytAdDismissed = false, ytAuto = false;
     // Modo "iframe": el control remoto pasa a manejar el reproductor nativo de YouTube.
-    var ytFrameT = 0, ytFrameSawAd = false, ytFocusOk = false, ytFocusT = 0, ytFocusBackT = 0;
+    var ytFocusBackT = 0;
 
     var player = createPlayer($('audio-player'), onState, onTrack, $('video-player'));
     var current = function () { return player.current; };
@@ -566,8 +566,6 @@
         $('tv-error').classList.add('hidden');
         $('zap').classList.add('hidden');
         hideYtCtl();
-        clearTimeout(ytFrameT);
-        clearTimeout(ytFocusT);
         clearTimeout(ytFocusBackT);
         ytAd = false; ytAdDismissed = false; ytAuto = false; ytCtlIdx = 0;
         tvMenuRow = 0; tvChIdx = Math.max(0, tvList.indexOf(s));
@@ -672,8 +670,6 @@
     }
     function closeTv() {
         clearTimeout(tvLoadT);
-        clearTimeout(ytFrameT);
-        clearTimeout(ytFocusT);
         clearTimeout(ytFocusBackT);
         if (player.yt && player.yt.blurIframe) player.yt.blurIframe();
         hideYtCtl();
@@ -822,63 +818,6 @@
         ytAuto = false;
         showOsd(2500);
     }
-
-    // ---------------------------------------------------------------- control nativo de YouTube
-    // Pasa el foco al iframe del reproductor de YouTube (lo hace la página alojada, que es
-    // la única que puede enfocar su iframe interno). Sirve para usar los controles NATIVOS,
-    // incluido el botón "Saltar" de los anuncios.
-    function enterYtFrame() {
-        if (!ytActive()) { toast('El reproductor de YouTube todavía no está listo'); return; }
-        if (!player.yt.focusIframe) { toast('Actualizá la página del reproductor de YouTube'); return; }
-        var st = ytState() || {};
-        ytFrameSawAd = !!st.ad;       // si entró por un anuncio, al terminar vuelve solo
-        ytFocusOk = false;
-        hideYtCtl();
-        $('osd').classList.remove('show', 'menu');
-        clearTimeout(osdT);
-        zone = 'ytframe';
-        setFocusEl(null);
-        ytAdDismissed = true;         // no reabrir el menú del anuncio al volver
-        ytAuto = false;
-        toast('◀ ▶ ▲ ▼ controlan YouTube · Volver para salir', 5000);
-        player.yt.focusIframe();
-        clearTimeout(ytFocusT);
-        // En la TV el foco en iframe cross-origin es poco fiable: damos más tiempo
-        // y NO salimos solos si falla. El usuario decide con Volver.
-        ytFocusT = setTimeout(function () {
-            if (zone === 'ytframe' && !ytFocusOk) {
-                toast('Foco en YouTube inestable: usá Volver para volver al menú', 4000);
-            }
-        }, 5000);
-        clearTimeout(ytFrameT);
-        ytFrameT = setTimeout(function () { exitYtFrame(true); }, 120000);   // tope de seguridad
-    }
-    function exitYtFrame(auto) {
-        clearTimeout(ytFrameT);
-        clearTimeout(ytFocusT);
-        if (zone !== 'ytframe') return;
-        if (player.yt && player.yt.blurIframe) player.yt.blurIframe();
-        zone = 'tv';
-        // Devolver el foco al documento de la app (el iframe lo tenía). Se hace dos veces:
-        // ya, y un instante después, porque la página alojada procesa el 'blur' por
-        // postMessage de forma asíncrona y podría volver a quedarse con el foco.
-        function grabFocus() {
-            try { $('tv').focus(); } catch (e) {}
-        }
-        grabFocus();
-        clearTimeout(ytFocusBackT);
-        ytFocusBackT = setTimeout(grabFocus, 180);
-        if (!auto) toast('Volviste a Tunerix', 1800);
-        showOsd(2500);
-    }
-    window.addEventListener('tunerix:yt-focus', function (e) {
-        if (e && e.detail) ytFocusOk = true;
-    });
-    // En Tizen el "Volver" también llega como tizenhwkey; con el foco dentro del iframe
-    // este evento sigue siendo de la app, así que sirve para salir del modo YouTube.
-    document.addEventListener('tizenhwkey', function (e) {
-        if (e && e.keyName === 'back' && zone === 'ytframe') exitYtFrame(false);
-    });
     function tvChSelect() {
         var list = tvChannels();
         var s = list[tvChIdx];
@@ -943,15 +882,6 @@
         }, 450);
     }
     function ytPoll() {
-        // Modo YouTube nativo: la app no recibe teclas, pero sigue leyendo el estado por
-        // postMessage. Si el anuncio termina (o se salta), devuelve el control a Tunerix.
-        if (zone === 'ytframe') {
-            if (!tvMenuActive() || !ytActive()) { exitYtFrame(true); return; }
-            var fs = ytState() || {};
-            if (ytFrameSawAd && !fs.ad) { exitYtFrame(true); return; }
-            ytAd = !!fs.ad;
-            return;
-        }
         if (!tvMenuActive()) {
             if (zone === 'ytctl') closeYtCtl();
             return;
@@ -1192,7 +1122,7 @@
             return;
         }
         if (code === KEY.STOP) {
-            if (zone === 'tv' || zone === 'ytctl' || zone === 'ytframe') closeTv();
+            if (zone === 'tv' || zone === 'ytctl') closeTv();
             else if (current()) { player.stop(); renderMini(); }
             return;
         }
@@ -1245,15 +1175,15 @@
                     if (tvMenuActive() && ytActive()) openYtCtl(false);
                     return;
                 }
-                // Enter/Space/Play/Pause no los manejamos acá: si YouTube los recibe, bien;
-                // si no, el usuario usa Volver/flechas para volver al menú.
                 return;
 
             case 'ytctl':
                 if (back) { closeYtCtl(); return; }
-                // ▲ desde la fila de controles entra al reproductor NATIVO de YouTube.
+                // En la TV el iframe de YouTube no recibe el D-pad: todos los controles
+                // están en este menú (Saltar anuncio, Subtítulos, Calidad, ±10s).
+                // ▲ en la fila de controles no hace nada (toast informativo).
                 if (code === KEY.UP || code === KEY.CH_UP) {
-                    if (tvMenuRow === 0) { enterYtFrame(); return; }
+                    if (tvMenuRow === 0) { toast('Los controles de YouTube están en este menú'); return; }
                     tvMenuRow = 0; tvMenuFocus(); return;
                 }
                 if (code === KEY.DOWN || code === KEY.CH_DOWN) { tvMenuRow = 1; tvMenuFocus(); return; }

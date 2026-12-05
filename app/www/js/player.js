@@ -641,6 +641,10 @@ window.createPlayer = function (audio, onState, onTrack, video) {
             toggleMute() { if (ytApi && ytApi.toggleMute) ytApi.toggleMute(); },
             setMuted(m) { if (ytApi && ytApi.setMuted) ytApi.setMuted(m); },
             skipAd() { return (ytApi && ytApi.skipAd) ? ytApi.skipAd() : false; },
+            focusIframe() { return (ytApi && ytApi.focusIframe) ? ytApi.focusIframe() : false; },
+            blurIframe() { if (ytApi && ytApi.blurIframe) ytApi.blurIframe(); },
+            isCaptionsOn() { return (ytApi && ytApi.isCaptionsOn) ? ytApi.isCaptionsOn() : false; },
+            toggleCaptions() { if (ytApi && ytApi.toggleCaptions) ytApi.toggleCaptions(); },
         },
         restore() { return nativeApi ? nativeApi.restore() : Promise.resolve(); },
     };

@@ -8,7 +8,9 @@
 //
 // 2) Referer: Tizen descarta el header Referer. Si TUNERIX.refererProxy está
 //    configurado, todo pedido que la app quiera hacer CON Referer (fetch o XHR,
-//    incluidos los de hls.js) se redirige por el proxy, que lo agrega.
+//    incluidos los de hls.js) se redirige por el proxy, que lo agrega. El Worker
+//    también reescribe el playlist para que los segmentos pasen por él y usen el
+//    mismo User-Agent con el que Mediastream creó la sesión.
 //
 // Escrito en ES2017 (Chromium 63 de Tizen 5.0): sin ?. ni ??, ni flatMap.
 // ============================================================
@@ -33,7 +35,8 @@
         var data = { title: '', author: '' };
         var last = {
             time: 0, duration: 0, state: -1, quality: '', qualities: [],
-            muted: false, volume: 100, rate: 1, ad: false, adDur: 0, adTime: 0
+            muted: false, volume: 100, rate: 1, ad: false, adDur: 0, adTime: 0,
+            cap: false
         };
         var ready = false;
         var queue = [];
@@ -82,6 +85,8 @@
                 if (events.onTick) events.onTick({ target: self, data: last });
             } else if (m.ev === 'skip') {
                 if (events.onSkip) events.onSkip({ target: self, data: m.data || {} });
+            } else if (m.ev === 'captions') {
+                last.cap = !!m.data;
             } else if (m.ev === 'error') {
                 if (events.onError) events.onError({ target: self, data: Number(m.data) });
             } else if (m.ev === 'diag') {
@@ -92,6 +97,8 @@
                 console.log('[youtube]', m.msg);
             } else if (m.ev === 'muted') {
                 try { window.dispatchEvent(new CustomEvent('tunerix:yt-muted', { detail: !!m.data })); } catch (e) {}
+            } else if (m.ev === 'focus') {
+                try { window.dispatchEvent(new CustomEvent('tunerix:yt-focus', { detail: !!m.data })); } catch (e) {}
             }
         }
         window.addEventListener('message', onMsg);
@@ -130,6 +137,23 @@
         this.mute = function () { send({ cmd: 'mute', v: 1 }); };
         this.unMute = function () { send({ cmd: 'mute', v: 0 }); };
         this.skipAd = function () { send({ cmd: 'skip' }); };
+        this.isCaptionsOn = function () { return !!last.cap; };
+        this.toggleCaptions = function () { send({ cmd: 'captions' }); };
+
+        // Foco en los controles NATIVOS de YouTube. La página alojada es la única que puede
+        // enfocar su iframe interno; avisa el resultado con el evento 'tunerix:yt-focus'.
+        this.focusIframe = function () {
+            try {
+                frame.setAttribute('tabindex', '0');
+                frame.focus();
+            } catch (e) {}
+            send({ cmd: 'focus' });
+            return true;
+        };
+        this.blurIframe = function () {
+            send({ cmd: 'blur' });
+            try { frame.blur(); } catch (e) {}
+        };
 
         this.destroy = function () {
             clearTimeout(readyT);
@@ -148,8 +172,8 @@
     var PROXY = CFG.refererProxy || '';
     if (!PROXY) return;
 
-    // Segmentos de audio/video: van directo (los CDN no piden Referer y así el proxy solo
-    // mueve playlists y APIs, unos pocos KB, nunca el video).
+    // Segmentos de audio/video: si el Worker reescribió el playlist, la URL ya empieza con
+    // PROXY y se pide tal cual. Las URLs directas al CDN no se tocan (otros canales no lo necesitan).
     var MEDIA = /\.(ts|aac|mp4|m4s|m4a|mp3|vtt|webvtt|key)(\?|$)/i;
     // Solo estos hosts (y sus subdominios) van por el proxy; el resto sale directo sin Referer.
     var HOSTS = (CFG.refererProxyHosts || ['mdstrm.com']).map(function (h) { return String(h).toLowerCase(); });

@@ -221,14 +221,27 @@ kbd {
 .zap .card { width: 320px; }
 .zap .card .card-art { width: 320px; height: 180px; }
 
-/* ---------------------------------------------------------------- controles de YouTube */
-.yt-ctl { position: absolute; left: 70px; right: 70px; bottom: 120px; z-index: 56; }
-.yt-ctl-row { display: flex; align-items: center; justify-content: center; }
+/* ---------------------------------------------------------------- menú del reproductor de TV */
+.yt-ctl {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 520px; z-index: 56;
+    padding-top: 34px;
+    background: linear-gradient(0deg, rgba(0,0,0,.96) 55%, rgba(0,0,0,0));
+}
+.yt-ctl.hidden { display: none; }
+.yt-ctl-row { display: flex; align-items: center; justify-content: center; padding: 0 70px; }
 .yt-btn { height: 76px; margin: 0 9px; padding: 0 28px; border-radius: 14px; background: rgba(23,23,31,.94); color: #fff; font-size: 27px; font-weight: 700; display: flex; align-items: center; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 .yt-btn.focus { background: #fff; color: #0b0b10; box-shadow: 0 0 0 5px var(--brand); }
 .yt-btn.ad { background: var(--brand); color: #fff; }
 .yt-btn.ad.focus { background: #fff; color: var(--brand); }
-.yt-ctl-hint { margin-top: 18px; text-align: center; font-size: 21px; color: #ddd; text-shadow: 0 2px 8px #000; }
+.yt-ch-title { margin: 30px 0 14px; padding: 0 90px; font-size: 23px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #ddd; text-shadow: 0 2px 8px #000; }
+.yt-ch-viewport { position: relative; overflow: hidden; height: 250px; }
+.yt-ch-row { position: absolute; left: 90px; top: 0; white-space: nowrap; will-change: transform; transition: transform .16s ease-out; }
+.yt-ch-row .card { width: 300px; margin-right: 24px; }
+.yt-ch-row .card .card-art { width: 300px; height: 169px; }
+.yt-ch-row .card-name { margin-top: 10px; font-size: 23px; }
+.yt-ch-row .card-sub { font-size: 19px; }
+.yt-ctl-hint { margin-top: 12px; text-align: center; font-size: 21px; color: #ddd; text-shadow: 0 2px 8px #000; }
+.osd.menu .hints { opacity: 0; }
 
 /* ---------------------------------------------------------------- modal país */
 .modal { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 60; background: rgba(0,0,0,.82); }

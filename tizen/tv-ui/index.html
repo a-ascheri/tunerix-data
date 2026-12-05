@@ -72,7 +72,7 @@
     </section>
 
     <!-- Reproductor de TV a pantalla completa -->
-    <section id="tv" class="tv off">
+    <section id="tv" class="tv off" tabindex="-1">
         <video id="video-player" class="tv-surface" playsinline></video>
         <div id="yt-player" class="tv-surface hidden" aria-hidden="true"></div>
         <div class="tv-spinner" id="tv-spinner"><span></span></div>
@@ -87,11 +87,13 @@
                 <div class="osd-info"><span class="live-badge">EN VIVO</span><b id="osd-name"></b><span id="osd-meta"></span></div>
                 <div class="osd-num" id="osd-num"></div>
             </div>
-            <div class="hints" id="osd-hints"><span><kbd>▲ ▼</kbd> Cambiar canal</span><span><kbd>OK</kbd> Pausa</span><span><kbd>◀ ▶</kbd> Lista de canales</span><span><kbd>Volver</kbd> Salir</span></div>
+            <div class="hints" id="osd-hints"><span><kbd>OK / ▲ ▼</kbd> Menú</span><span><kbd>◀ ▶</kbd> ±10 s</span><span><kbd>Volver</kbd> Salir</span></div>
         </div>
         <div class="yt-ctl hidden" id="yt-ctl">
             <div class="yt-ctl-row" id="yt-ctl-row"></div>
-            <div class="yt-ctl-hint">◀ ▶ Elegir &nbsp;·&nbsp; OK Activar &nbsp;·&nbsp; Volver Cerrar</div>
+            <div class="yt-ch-title" id="yt-ch-title"></div>
+            <div class="yt-ch-viewport"><div class="yt-ch-row" id="yt-ch-row"></div></div>
+            <div class="yt-ctl-hint" id="yt-ctl-hint">◀ ▶ Elegir · ▼ Canales · OK Activar · Volver Cerrar</div>
         </div>
         <div class="zap hidden" id="zap"><div class="zap-track" id="zap-track"></div></div>
     </section>

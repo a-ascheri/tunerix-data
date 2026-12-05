@@ -312,21 +312,41 @@ pedido trae `Referer: https://www.mitelefe.com/`. La TV **descarta** ese header
 **No es CORS:** en la app instalada de Tizen los pedidos cross-origin funcionan
 (probado con GitHub, Canal Trece y la Lambda del token de Telefe).
 
-**Solución:** un proxy mínimo que agrega el Referer. Solo pasan por el proxy la
-playlist y las APIs de `mdstrm.com`; las variantes y los segmentos de video van
-directo al CDN (probado: no piden Referer). El consumo es de pocos KB por canal abierto.
+**Solución:** un proxy mínimo que agrega el Referer. Además, Mediastream **ata la
+sesión al User-Agent**: el segmento solo responde si se pide con el mismo UA con el
+que se creó la sesión. Por eso el Worker usa siempre `User-Agent: Mozilla/5.0` y
+reescribe las URIs del playlist para que las variantes, los segmentos y las claves
+también pasen por el Worker. Así el UA y el Referer quedan idénticos en toda la cadena.
+
+El token de Telefe sale de una Lambda (`*.lambda-url.us-east-1.on.aws`) que responde
+con CORS solo para `https://www.mitelefe.com`; el Worker también la proxea para que
+la app pueda leer el token.
 
 **Publicarlo en Cloudflare Workers (gratis):**
 
-1. Crear una cuenta en https://dash.cloudflare.com.
-2. **Workers & Pages → Create → Create Worker**. Nombre: `tunerix-referer`.
-3. **Edit code**: pegar todo el contenido de `docs/tv/referer-proxy-worker.js` → **Deploy**.
-4. Copiar la URL del worker, por ejemplo `https://tunerix-referer.<cuenta>.workers.dev/`.
-5. En `tizen/tv-ui/js/tv-config.js`:
+Opción rápida con Wrangler (recomendada):
+
+```bash
+npx wrangler login
+npx wrangler deploy --config docs/tv/wrangler.toml
+```
+
+Wrangler imprime la URL del Worker, por ejemplo `https://tunerix-referer.<cuenta>.workers.dev/`.
+Después:
+
+1. En `tizen/tv-ui/js/tv-config.js`:
    ```js
    T.refererProxy = 'https://tunerix-referer.<cuenta>.workers.dev/';
    ```
-6. Recompilar e instalar (`./build.sh --install --launch`).
+2. Recompilar e instalar (`.\build.ps1 -Install -Launch ...`).
+
+Opción manual: **Workers & Pages → Create → Create Worker**, pegar
+`docs/tv/referer-proxy-worker.js` y **Deploy**.
+
+El Worker solo mueve texto (token y `.m3u8`, unos pocos KB por apertura). Los
+segmentos `.ts` los descarga la TV directo del CDN, así no consume transferencia
+de video en Cloudflare. El token se cachea 60 s para que varios usuarios que abren
+el mismo canal compartan una sola petición.
 
 Prueba rápida del worker:
 

@@ -250,7 +250,7 @@
                     active: !!(current && player && ready),
                     time: 0, duration: 0, state: -1,
                     quality: '', qualities: [], muted: false, volume: 100, rate: 1,
-                    ad: false, adDur: 0, adTime: 0,
+                    ad: false, adDur: 0, adTime: 0, cap: false,
                 };
                 if (!current || !player || !ready) return out;
                 try { out.time = num(player.getCurrentTime(1), 0); } catch (_) {}
@@ -261,9 +261,35 @@
                 try { out.muted = player.isMuted ? !!player.isMuted() : false; } catch (_) {}
                 try { out.volume = player.getVolume ? num(player.getVolume(), 100) : 100; } catch (_) {}
                 try { out.rate = player.getPlaybackRate ? num(player.getPlaybackRate(), 1) : 1; } catch (_) {}
+                try { out.cap = this.isCaptionsOn(); } catch (_) { out.cap = false; }
                 const a = adInfo();
                 out.ad = a.isAd; out.adDur = a.ad; out.adTime = a.adTime;
                 return out;
+            },
+
+            // Subtítulos: en la TV los maneja la página alojada; fuera de la TV se usa la
+            // opción 'captions' de la API si el reproductor la expone.
+            isCaptionsOn() {
+                if (!player) return false;
+                if (player.isCaptionsOn) { try { return !!player.isCaptionsOn(); } catch (_) {} }
+                try {
+                    const t = player.getOption ? player.getOption('captions', 'track') : null;
+                    return !!(t && t.languageCode);
+                } catch (_) { return false; }
+            },
+
+            toggleCaptions() {
+                if (!player) return false;
+                if (player.toggleCaptions) { try { player.toggleCaptions(); return true; } catch (_) {} }
+                try {
+                    if (this.isCaptionsOn()) {
+                        player.setOption('captions', 'track', {});
+                    } else {
+                        const list = (player.getOption && player.getOption('captions', 'tracklist')) || [];
+                        player.setOption('captions', 'track', { languageCode: (list[0] && list[0].languageCode) || 'es' });
+                    }
+                    return true;
+                } catch (_) { return false; }
             },
 
             getQualities() {
@@ -300,6 +326,19 @@
             setMuted(m) {
                 if (!player || !ready) return;
                 try { if (m) player.mute(); else player.unMute(); } catch (_) {}
+            },
+
+            // En la TV el player real vive en un iframe alojado (bridge). Estos dos métodos
+            // le pasan/devuelven el foco para manejar los controles NATIVOS de YouTube.
+            // Fuera de la TV no existen y devuelven false sin romper nada.
+            focusIframe() {
+                if (!player || !player.focusIframe) return false;
+                try { player.focusIframe(); return true; } catch (_) { return false; }
+            },
+
+            blurIframe() {
+                if (!player || !player.blurIframe) return;
+                try { player.blurIframe(); } catch (_) {}
             },
 
             // Salta el anuncio moviendo el reproductor DEL ANUNCIO (playerType 2) al final.
