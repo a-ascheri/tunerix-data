@@ -12,7 +12,7 @@
     // Se publica con GitHub Pages de este repo (Settings → Pages → main, carpeta /docs).
     // El ?v= fuerza a la TV a bajar la versión nueva y no usar una copia vieja en caché.
     // (La página igual lee el videoId del #v=..., así que el orden ?v=...#v=... funciona.)
-    T.ytHostUrl = 'https://a-ascheri.github.io/tunerix-data/tv/yt.html?v=20261211';
+    T.ytHostUrl = 'https://a-ascheri.github.io/tunerix-data/tv/yt.html?v=20261212';
 
     // Solo para pruebas locales: ?yt=http://127.0.0.1:8090/yt.html
     // En la TV (file://) no hay query string, así que sigue usando la página publicada.

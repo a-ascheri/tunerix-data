@@ -1138,8 +1138,10 @@
             case 'tv':
                 if (back) { closeTv(); return; }
                 // Arriba/abajo ya no cambian de canal: abren el menú del reproductor (igual que OK).
+                // Si hay publicidad, enfocar "Saltar anuncio" directo.
                 if (code === KEY.UP || code === KEY.DOWN || code === KEY.CH_UP || code === KEY.CH_DOWN) {
-                    openYtCtl(false); return;
+                    var yst = ytState() || {};
+                    openYtCtl(!!yst.ad); return;
                 }
                 if (tvStation && tvStation.youtube) {
                     if (code === KEY.LEFT) { player.yt.seekBy(-10); showOsd(2500); return; }
