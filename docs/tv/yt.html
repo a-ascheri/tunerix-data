@@ -5,8 +5,8 @@
   Esta página se publica con GitHub Pages (https) y la app la carga en un iframe:
     https://<usuario>.github.io/tunerix-data/tv/yt.html#v=<videoId>
   Protocolo con la app (postMessage, JSON):
-    app  → página: {cmd:'play'|'pause'|'toggle'|'load'|'volume'|'mute'|'unmute'|'seek'|'quality'|'rate'|'skip'|'state'|'focus'|'blur', id?, v?, d?, ad?}
-    página → app : {ev:'ready'|'state'|'tick'|'skip'|'focus'|'error'|'muted'|'diag', data?, title?, author?, msg?}
+    app  → página: {cmd:'play'|'pause'|'toggle'|'load'|'volume'|'mute'|'unmute'|'seek'|'quality'|'rate'|'skip'|'captions'|'state'|'focus'|'blur', id?, v?, d?, ad?}
+    página → app : {ev:'ready'|'state'|'tick'|'skip'|'captions'|'focus'|'error'|'muted'|'diag', data?, title?, author?, msg?}
     'focus' le pasa el foco al iframe de YouTube: así el control remoto maneja los controles
     NATIVOS (y el botón "Saltar" del anuncio). 'blur' devuelve el foco a la app.
   Si el video no arranca en 8 s se reintenta silenciado (autoplay de Chrome 69 en la TV)
@@ -40,6 +40,7 @@
     var unmuteTried = false;
     var autoplayBlocked = null; // resultado de la prueba de autoplay (null = sin dato)
     var lastTime = -1, progressT = 0;
+    var capsFlag = false;       // último estado conocido de subtítulos (si la API no lo informa)
 
     function up(msg) { try { parentWin.postMessage(JSON.stringify(msg), '*'); } catch (e) {} }
     function diag(msg) { up({ ev: 'diag', msg: String(msg).slice(0, 300) }); }
@@ -95,6 +96,7 @@
         try { s.muted = player.isMuted ? !!player.isMuted() : false; } catch (e) {}
         try { s.volume = player.getVolume ? num(player.getVolume(), 100) : 100; } catch (e) {}
         try { s.rate = player.getPlaybackRate ? num(player.getPlaybackRate(), 1) : 1; } catch (e) {}
+        s.cap = captionState();
         var a = adInfo();
         s.ad = a.isAd;
         s.adDur = a.ad;
@@ -103,6 +105,40 @@
     }
 
     function sendTick() { up({ ev: 'tick', data: readState() }); }
+
+    // ---- Subtítulos --------------------------------------------------------------------
+    // La API pública solo expone 'fontSize' y 'reload', pero el reproductor acepta además
+    // 'track'/'tracklist' (es lo que usa el menú nativo). Si el equipo no lo soporta,
+    // setOption lanza o no hace nada: en ese caso queda capsFlag y la app avisa.
+    function captionState() {
+        try {
+            var t = player.getOption ? player.getOption('captions', 'track') : null;
+            if (t && typeof t === 'object' && 'languageCode' in t) return !!t.languageCode;
+        } catch (e) {}
+        return !!capsFlag;
+    }
+    function captionList() {
+        try { return (player.getOption && player.getOption('captions', 'tracklist')) || []; } catch (e) { return []; }
+    }
+    function toggleCaptions() {
+        var on = captionState();
+        var want = !on;
+        capsFlag = want;
+        try {
+            if (player.loadModule) { try { player.loadModule('captions'); } catch (e0) {} }
+            if (want) {
+                var list = captionList();
+                var lang = (list[0] && list[0].languageCode) || 'es';
+                player.setOption('captions', 'track', { languageCode: lang });
+            } else {
+                player.setOption('captions', 'track', {});
+            }
+        } catch (e) {
+            diag('captions: ' + e);
+        }
+        // El cambio puede tardar un instante en reflejarse en getOption.
+        setTimeout(function () { up({ ev: 'captions', data: captionState() }); sendTick(); }, 350);
+    }
 
     // ---- Foco en el reproductor nativo ------------------------------------------------
     // La app no puede tocar el iframe de YouTube (está dentro de ESTA página y es de otro
@@ -115,15 +151,24 @@
     function focusPlayer() {
         var f = playerFrame();
         if (!f) { diag('focus: el iframe de YouTube todavía no existe'); up({ ev: 'focus', data: false }); return; }
+        var ok = false;
         try {
             f.setAttribute('tabindex', '0');
             f.focus();
-            if (f.contentWindow) f.contentWindow.focus();
-            up({ ev: 'focus', data: true });
+            // En Chrome de escritorio el iframe queda como activeElement. En la TV el
+            // contentWindow.focus() puede tirar SecurityError: eso NO significa que el
+            // foco haya fallado, así que se prueba por separado y se informa el estado real.
+            ok = (document.activeElement === f);
         } catch (e) {
             diag('focus: ' + e);
-            up({ ev: 'focus', data: false });
         }
+        try {
+            if (f.contentWindow) f.contentWindow.focus();
+            ok = true;
+        } catch (e2) {
+            diag('focus contentWindow: ' + e2);
+        }
+        up({ ev: 'focus', data: ok });
     }
     function blurPlayer() {
         // No se enfoca el body de ESTA página: al salir, la app recupera el foco y si
@@ -272,6 +317,7 @@
             else if (c.cmd === 'quality') player.setPlaybackQuality(String(c.v || ''));
             else if (c.cmd === 'rate') player.setPlaybackRate(Math.max(0.25, Math.min(2, num(c.v, 1))));
             else if (c.cmd === 'skip') skipAd();
+            else if (c.cmd === 'captions') toggleCaptions();
             else if (c.cmd === 'focus') focusPlayer();
             else if (c.cmd === 'blur') blurPlayer();
             else if (c.cmd === 'state') sendTick();
