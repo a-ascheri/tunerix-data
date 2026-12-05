@@ -751,7 +751,7 @@
         st = st || {};
         var acts = [];
         if (tvStation && tvStation.youtube) {
-            if (st.ad) acts.push({ act: 'skip', label: 'Saltar anuncio', ad: true });
+            if (st.ad) acts.push({ act: 'skip', label: 'Saltar anuncio (OK)', ad: true });
             acts.push({ act: 'toggle', label: (st.state === 1 || st.state === 3) ? 'Pausa' : 'Reproducir' });
             acts.push({ act: 'back10', label: '« 10 s' });
             acts.push({ act: 'fwd10', label: '10 s »' });
@@ -844,14 +844,15 @@
             return;
         }
         if (act === 'skip') {
+            toast('Saltando publicidad…', 2000);
             player.yt.skipAd();
             // Si el anuncio sigue, YouTube lo marcó como no saltable: avisar en vez de fingir.
             setTimeout(function () {
                 if (!ytActive()) return;
                 var s2 = ytState() || {};
-                if (s2.ad) toast('YouTube no permite saltar este anuncio');
+                if (s2.ad) toast('No se pudo saltar (anuncio no saltable)');
                 else if (zone === 'ytctl') ytCtlRefresh(s2, true);
-            }, 1700);
+            }, 2500);
             return;
         }
         if (act === 'back10') player.yt.seekBy(-10);

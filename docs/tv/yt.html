@@ -179,21 +179,28 @@
         up({ ev: 'focus', data: false });
     }
 
-    // Salta el anuncio moviendo SU reproductor (playerType 2) al final.
-    // El cuarto argumento de seekTo es el playerType (ver base.js: RW usa `e`).
+    // Salta el anuncio: intenta en el reproductor del anuncio (playerType 2);
+    // si no funciona (Tizen viejo), reintenta en el video principal (playerType 1).
     function skipAd() {
         var before = adInfo();
         if (!before.isAd) {
             up({ ev: 'skip', data: { ok: false, why: 'noad', before: before } });
             return;
         }
+        // 1er intento: playerType 2 (reproductor del anuncio)
         try { player.seekTo(Math.max(0, before.ad - 0.4), true, null, 2); } catch (e) {}
         setTimeout(function () {
             var after = adInfo();
             if (after.isAd) {
-                try { player.seekTo(after.ad, true, null, 2); } catch (e) {}
+                // 2do intento: playerType 1 (video principal) - fallback para Tizen
+                try { player.seekTo(Math.max(0, after.ad - 0.4), true); } catch (e) {}
+                setTimeout(function () {
+                    var after2 = adInfo();
+                    up({ ev: 'skip', data: { ok: !after2.isAd, before: before, after: after2, fallback: true } });
+                }, 800);
+            } else {
+                up({ ev: 'skip', data: { ok: true, before: before, after: after } });
             }
-            up({ ev: 'skip', data: { ok: !after.isAd, before: before, after: after } });
         }, 1000);
     }
 
