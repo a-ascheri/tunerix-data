@@ -1,0 +1,6 @@
+# Configuración de despliegue del proxy de Referer de Tunerix.
+# Uso:  npx wrangler deploy --config docs/tv/wrangler.toml
+name = "tunerix-referer"
+main = "referer-proxy-worker.js"
+compatibility_date = "2026-12-05"
+workers_dev = true

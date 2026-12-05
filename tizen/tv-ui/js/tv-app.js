@@ -122,8 +122,7 @@
     var tvMenuRow = 0;            // 0 = controles, 1 = canales
     var tvChIdx = 0, tvChCards = [];
     var ytAd = false, ytAdDismissed = false, ytAuto = false;
-    // Modo "iframe": el control remoto pasa a manejar el reproductor nativo de YouTube.
-    var ytFocusBackT = 0;
+    var ytPollT = 0;
 
     var player = createPlayer($('audio-player'), onState, onTrack, $('video-player'));
     var current = function () { return player.current; };
@@ -566,7 +565,7 @@
         $('tv-error').classList.add('hidden');
         $('zap').classList.add('hidden');
         hideYtCtl();
-        clearTimeout(ytFocusBackT);
+        clearTimeout(ytPollT);
         ytAd = false; ytAdDismissed = false; ytAuto = false; ytCtlIdx = 0;
         tvMenuRow = 0; tvChIdx = Math.max(0, tvList.indexOf(s));
         renderTvHints(s);
@@ -673,6 +672,7 @@
         clearTimeout(ytFocusBackT);
         if (player.yt && player.yt.blurIframe) player.yt.blurIframe();
         hideYtCtl();
+        clearTimeout(ytPollT);
         ytAd = false; ytAdDismissed = false; ytAuto = false;
         player.stop();
         $('tv').classList.add('off');
@@ -818,6 +818,7 @@
     function closeYtCtl() {
         if (ytAd) ytAdDismissed = true;
         hideYtCtl();
+        clearTimeout(ytPollT);
         if (zone === 'ytctl') zone = 'tv';
         ytAuto = false;
         // Restaurar foco en la app al cerrar el menú
@@ -925,7 +926,14 @@
             if (zone === 'ytctl') ytCtlRefresh(st, false);
         }
     }
-    setInterval(ytPoll, 900);
+    // Poll más rápido en YouTube (400ms) para detectar anuncios al instante
+    var ytPollInterval = 900;
+    function scheduleYtPoll() {
+        ytPoll();
+        clearTimeout(ytPollT);
+        ytPollT = setTimeout(scheduleYtPoll, ytActive() ? 400 : 900);
+    }
+    scheduleYtPoll();
 
     // ---------------------------------------------------------------- búsqueda
     var KB = [];
@@ -1155,8 +1163,15 @@
                             ytMuted = false;
                             showOsd(3000); return;
                         }
-                        var yst = ytState() || {};
-                        openYtCtl(!!yst.ad);
+                        // OK en YouTube: intentar saltar publicidad YA (no esperar al poll).
+                        // Si había ad, skipAd() lo salta por API. Si no había, abre menú normal.
+                        var didSkip = player.yt.skipAd();
+                        if (!didSkip) {
+                            var yst = ytState() || {};
+                            openYtCtl(!!yst.ad);
+                        } else {
+                            toast('Saltando publicidad…', 2000);
+                        }
                         return;
                     }
                     showOsd(3000);
