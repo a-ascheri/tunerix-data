@@ -798,6 +798,10 @@
         clearTimeout(osdT);
         zone = 'ytctl';
         setFocusEl(null);
+        // En Tizen el foco puede quedar en el iframe de YouTube: forzar foco en la app
+        // para que los eventos de teclas (LEFT/RIGHT/ENTER) lleguen al handler.
+        try { $('tv').focus(); } catch (e) {}
+        try { document.body.focus(); } catch (e) {}
         ytCtlSig = '';
         ytCtlRefresh(st, true);
         renderTvChannels();
@@ -816,6 +820,8 @@
         hideYtCtl();
         if (zone === 'ytctl') zone = 'tv';
         ytAuto = false;
+        // Restaurar foco en la app al cerrar el menú
+        try { $('tv').focus(); } catch (e) {}
         showOsd(2500);
     }
     function tvChSelect() {
