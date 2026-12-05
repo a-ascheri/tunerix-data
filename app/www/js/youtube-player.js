@@ -341,6 +341,10 @@
                 try { player.blurIframe(); } catch (_) {}
             },
 
+            setOnSkip(fn) {
+                if (player && player.setOnSkip) { try { player.setOnSkip(fn); } catch (_) {} }
+            },
+
             // Salta el anuncio moviendo el reproductor DEL ANUNCIO (playerType 2) al final.
             // Si YouTube marca el anuncio como no saltable, el player ignora el seek.
             skipAd() {

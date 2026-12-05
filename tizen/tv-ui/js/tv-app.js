@@ -579,6 +579,21 @@
             if (tvStation === s && playerState !== 'playing' && !videoAlive() && !(s.youtube && ytLoaded)) tvError(s, 'timeout');
         }, 30000);
         player.play(s);
+        // Callback para resultado real de skipAd (viene del bridge vía postMessage)
+        if (s.youtube && player.yt && player.yt.setOnSkip) {
+            player.yt.setOnSkip(function (data) {
+                var ok = data && data.ok;
+                if (ok) {
+                    toast('Publicidad saltada', 2000);
+                    // Si el menú estaba abierto auto, cerrarlo
+                    if (zone === 'ytctl' && ytAuto) closeYtCtl();
+                } else {
+                    toast('No se pudo saltar (anuncio no saltable)', 2500);
+                    // Asegurar menú abierto con botón "Saltar anuncio"
+                    if (zone !== 'ytctl' && !ytAdDismissed) { ytAuto = true; openYtCtl(true); }
+                }
+            });
+        }
         renderMini();
     }
     function renderOsd(s) {
@@ -1164,13 +1179,11 @@
                             showOsd(3000); return;
                         }
                         // OK en YouTube: intentar saltar publicidad YA (no esperar al poll).
-                        // Si había ad, skipAd() lo salta por API. Si no había, abre menú normal.
+                        // El callback (setOnSkip) avisará si funcionó o no.
                         var didSkip = player.yt.skipAd();
                         if (!didSkip) {
                             var yst = ytState() || {};
                             openYtCtl(!!yst.ad);
-                        } else {
-                            toast('Saltando publicidad…', 2000);
                         }
                         return;
                     }

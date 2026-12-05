@@ -645,6 +645,7 @@ window.createPlayer = function (audio, onState, onTrack, video) {
             blurIframe() { if (ytApi && ytApi.blurIframe) ytApi.blurIframe(); },
             isCaptionsOn() { return (ytApi && ytApi.isCaptionsOn) ? ytApi.isCaptionsOn() : false; },
             toggleCaptions() { if (ytApi && ytApi.toggleCaptions) ytApi.toggleCaptions(); },
+            setOnSkip(fn) { if (ytApi && ytApi.setOnSkip) ytApi.setOnSkip(fn); },
         },
         restore() { return nativeApi ? nativeApi.restore() : Promise.resolve(); },
     };

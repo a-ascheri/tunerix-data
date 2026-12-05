@@ -40,6 +40,7 @@
         };
         var ready = false;
         var queue = [];
+        var onSkipCb = null;
         var el = typeof mount === 'string' ? document.getElementById(mount) : mount;
 
         var frame = document.createElement('iframe');
@@ -85,6 +86,7 @@
                 if (events.onTick) events.onTick({ target: self, data: last });
             } else if (m.ev === 'skip') {
                 if (events.onSkip) events.onSkip({ target: self, data: m.data || {} });
+                if (onSkipCb) onSkipCb(m.data || {});
             } else if (m.ev === 'captions') {
                 last.cap = !!m.data;
             } else if (m.ev === 'error') {
@@ -139,6 +141,7 @@
         this.skipAd = function () { send({ cmd: 'skip' }); };
         this.isCaptionsOn = function () { return !!last.cap; };
         this.toggleCaptions = function () { send({ cmd: 'captions' }); };
+        this.setOnSkip = function (fn) { onSkipCb = fn; };
 
         // Foco en los controles NATIVOS de YouTube. La página alojada es la única que puede
         // enfocar su iframe interno; avisa el resultado con el evento 'tunerix:yt-focus'.
