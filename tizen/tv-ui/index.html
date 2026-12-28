@@ -15,9 +15,11 @@
         <div class="bg" aria-hidden="true"></div>
 
         <!-- Menú lateral (oculto por defecto; se abre con ◀ o Atrás) -->
-        <div id="side-scrim" class="side-scrim"></div>
         <nav id="side" class="side" aria-label="Menú">
-            <div class="side-brand"><img src="img/logo.svg" alt="Tunerix"></div>
+            <div class="side-brand" aria-label="Sintonizate">
+                <span class="side-brand-mic" aria-hidden="true"></span>
+                <span class="side-brand-name">SINTONIZATE</span>
+            </div>
             <ul id="side-list" class="side-list"></ul>
             <div class="side-region" id="side-region"></div>
         </nav>
@@ -89,7 +91,7 @@
             <h2 id="exit-title">¿Querés salir de Tunerix?</h2>
             <p class="exit-text" id="exit-text">La radio se detendrá y volverás al inicio de la TV.</p>
             <div class="exit-actions">
-                <div class="btn primary exit-btn" data-act="cancel" id="exit-cancel">Cancelar</div>
+                <div class="btn exit-btn" data-act="cancel" id="exit-cancel">Cancelar</div>
                 <div class="btn danger exit-btn" data-act="exit" id="exit-exit">Salir</div>
             </div>
         </div>

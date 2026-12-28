@@ -18,6 +18,7 @@
     --muted: #9998a8;
     --red: #ff365e;
     --green: #39fff8b7;
+    --brand: #2dd4bf;
     --purple: #bb5cff;
     --border: #34343f;
     --accent: #bb5cff;
@@ -59,37 +60,39 @@ kbd {
 }
 
 /* ---------------------------------------------------------------- menú lateral (oculto por defecto, vidrio) */
-.side-scrim {
-    position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 18;
-    background: rgba(0, 0, 0, .38);
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .22s ease, visibility 0s linear .22s;
-}
-.side-scrim.show {
-    opacity: 1; visibility: visible; pointer-events: auto;
-    transition: opacity .22s ease, visibility 0s;
-}
+/* El fondo de abajo NO se atenúa: solo el menú tiene vidrio (blur + translucidez).
+   Si el motor no soporta backdrop-filter (Tizen 5.0 / Chromium 63), html no lleva
+   .has-blur y el menú usa un gris sólido para no mezclarse con lo que hay debajo. */
 .side {
     position: absolute; left: 0; top: 0; bottom: 0; width: 440px; z-index: 25;
     padding: 34px 0 0 0; overflow: hidden;
-    background: rgba(15, 15, 22, .72);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    background: #1b1b23;
     border-right: 1px solid rgba(255, 255, 255, .08);
     opacity: 0; visibility: hidden; pointer-events: none;
     transform: translateX(-48px);
     transition: opacity .22s ease, transform .22s var(--ease), visibility 0s linear .22s;
 }
+html.has-blur .side {
+    background: rgba(15, 15, 22, .72);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
 .side.open {
     opacity: 1; visibility: visible; pointer-events: auto; transform: none;
     transition: opacity .22s ease, transform .22s var(--ease), visibility 0s;
 }
-/* lo que queda detrás del menú se atenúa suavemente */
-.browse, .search, .mini { transition: opacity .22s ease; }
-.app.side-open .browse, .app.side-open .search { opacity: .22; }
-.app.side-open .mini { opacity: .4; }
 
 .side-brand { display: flex; align-items: center; height: 58px; padding: 0 30px; margin-bottom: 18px; }
-.side-brand img { width: 230px; height: auto; max-height: 54px; display: block; }
+.side-brand-mic {
+    display: block; width: 34px; height: 52px; flex: 0 0 34px; background-color: var(--brand);
+    -webkit-mask-image: url("../img/microfono.svg");
+    -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain;
+    mask-image: url("../img/microfono.svg");
+    mask-repeat: no-repeat; mask-position: center; mask-size: contain;
+}
+.side-brand-name {
+    margin-left: 14px; font-size: 31px; line-height: 1; font-weight: 900;
+    letter-spacing: 1.6px; color: var(--brand); text-transform: uppercase; white-space: nowrap;
+}
 .side-list { list-style: none; margin: 0; padding: 0 12px; }
 .side-item {
     position: relative; display: flex; align-items: center; height: 62px; margin: 4px 0; padding: 0 20px;
@@ -118,7 +121,7 @@ kbd {
     position: absolute; right: 88px; top: 52px; width: 300px; height: auto; z-index: 2;
     opacity: .95; pointer-events: none;
 }
-.spot { position: absolute; left: var(--pad-x); top: 46px; width: 1400px; height: 410px; z-index: 2; }
+.spot { position: absolute; left: var(--pad-x); top: 38px; width: 1400px; height: 440px; z-index: 2; }
 .spot-kicker {
     display: inline-flex; align-items: center; height: 38px; padding: 0 16px; margin: 0;
     border-radius: 999px; font-size: 19px; font-weight: 700; letter-spacing: 3px; line-height: 1;
@@ -130,7 +133,7 @@ kbd {
     content: ""; width: 8px; height: 8px; border-radius: 50%; margin-right: 10px; background: var(--red);
 }
 .spot-title {
-    margin: 12px 0 8px; font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -1.5px;
+    margin: 30px 0 8px; font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -1.5px;
     max-height: 172px; overflow: hidden; color: var(--text);
 }
 .spot-meta { font-size: 26px; line-height: 36px; height: 36px; color: #d6d5e0; white-space: nowrap; overflow: hidden; }
@@ -145,7 +148,8 @@ kbd {
     background: rgba(255,255,255,.06); color: var(--text);
 }
 .btn svg { width: 32px; height: 32px; margin-right: 12px; fill: currentColor; }
-.btn.primary { background: var(--green); color: #0e0e12; border-color: var(--green); }
+/* Todos los botones comparten el estilo de "Agregar a favoritas" (gris oscuro → blanco al enfocar).
+   La única excepción es "Salir", que conserva el rojo de peligro. */
 .btn.danger { background: rgba(255, 54, 94, .12); border-color: rgba(255, 54, 94, .45); color: var(--red); }
 .btn.focus { background: #fff; color: #0e0e12; border-color: #fff; }
 .btn.danger.focus { background: var(--red); border-color: var(--red); color: #fff; }

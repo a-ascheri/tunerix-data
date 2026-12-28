@@ -11,8 +11,13 @@ antes de salir. Reusa el motor y los datos de `../app/www`.
 Secciones del menú: **Buscar, Inicio, Todas, Radios FM, Radios AM, Radios online,
 Seguir escuchando, Mis favoritas, País e Idioma** (6 idiomas, igual que la app
 Android). Inicio muestra las filas Todas, Radios FM, Radios AM, Radios online y
-Seguir escuchando (al final, hasta 10 radios). La última radio escuchada queda
-seleccionada en el spotlight al volver a abrir la app, lista para **Escuchar**.
+Seguir escuchando (al final, hasta 10 radios). Al volver a abrir la app se
+recuerda el último país elegido para las filas, y la última radio escuchada queda
+en el spotlight lista para **Escuchar**, aunque pertenezca a otro país. Al elegir
+un país nuevo, la navegación vuelve a la sección **Todas** de ese país. El menú
+lateral tiene el micrófono de marca con **SINTONIZATE** y, cuando el motor no
+soporta desenfoque (Tizen 5.0 / Chromium 63), usa un fondo gris sólido sin atenuar
+el resto de la pantalla.
 
 > Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
 > operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la

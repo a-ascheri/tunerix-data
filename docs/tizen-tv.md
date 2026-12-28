@@ -409,22 +409,30 @@ docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 
 **Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio, Todas,
 Radios FM, Radios AM, Radios online, Seguir escuchando, Mis favoritas, País e
-Idioma. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
-escuchando (siempre al final, hasta 10 radios). En `localStorage` la app guarda
-`tunerix.tv.recents` (últimas 10 radios), `tunerix.tv.last` (última radio, que al
-arrancar queda seleccionada en el spotlight lista para **Escuchar**, sin autoplay)
-y `radio-mvp:lang` / `radio-mvp:region` / `radio-mvp:favorites` (compartidas con
-la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`.
+Idioma. Arriba del menú va el micrófono de marca con **SINTONIZATE** en color
+Tunerix. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
+escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
+reinicia la navegación en la sección **Todas** de ese país. En `localStorage` la
+app guarda `tunerix.tv.recents` (últimas 10 radios),
+`tunerix.tv.last` (última radio: al arrancar queda en el spotlight lista para
+**Escuchar**, sin autoplay, aunque sea de un país distinto al elegido) y
+`radio-mvp:lang` / `radio-mvp:region` / `radio-mvp:favorites` (compartidas con
+la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`. Todos los
+botones de acción usan el estilo gris oscuro / blanco al enfocar de "Agregar a
+favoritas"; la única excepción es **Salir**, que conserva el rojo.
 
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
 Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
 `gap` en flexbox, `aspect-ratio`, `color-mix`, `inset`, `clamp`/`min()`/`max()`,
 `:focus-visible` ni `backdrop-filter` sin prefijo. Por eso la UI móvil se veía rota
 en la TV y la interfaz `tv-ui` está escrita sin nada de eso. El desenfoque de
-vidrio se declara con `-webkit-backdrop-filter` y `backdrop-filter`: si el motor
-no lo entiende, igual queda el fondo oscuro translúcido. El motor compartido
-(`app/www/js`) también tiene que respetar las APIs faltantes: si se usa una más
-nueva, el `play()` queda en silencio en "loading" y la radio nunca arranca.
+vidrio se declara con `-webkit-backdrop-filter` y `backdrop-filter`. El menú
+lateral detecta si el motor soporta `backdrop-filter` (Chromium 76+): si no
+(Tizen 5.0 / Chromium 63), `html` no lleva `.has-blur` y el menú usa un **gris
+sólido** opaco; nunca queda translúcido sin blur mezclándose con lo de abajo. El
+motor compartido (`app/www/js`) también tiene que respetar las APIs faltantes: si
+se usa una más nueva, el `play()` queda en silencio en "loading" y la radio nunca
+arranca.
 
 **Rendimiento (medido en la TV de prueba):** el procesador de la TV es muy lento
 para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
@@ -447,7 +455,9 @@ Reglas para tocar `tv.css` y `tv-app.js`:
   el resto del diseño (quedan los fondos translúcidos).
 - El menú lateral está siempre montado y se muestra/oculta con opacidad,
   `translateX` y `visibility` (~0.22 s), sin `display:none`, para animar sin
-  forzar layout; mientras está abierto, el fondo baja de opacidad.
+  forzar layout. Mientras está abierto **no** se atenúa ni se toca el fondo: solo
+  el menú tiene vidrio (blur + translucidez) o, si no hay soporte de blur, gris
+  sólido; así lo de abajo se sigue viendo igual que antes.
 - Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
 - No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
 - Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
@@ -471,7 +481,7 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 | Menú lateral | Volver | Pide confirmación para salir (Cancelar / Salir) |
 | Sección vacía (favoritas) | ◀ o Volver | Abre el menú lateral |
 | Sección vacía (favoritas) | ▶ | Vuelve a la sección vacía |
-| País / Idioma | ▲ ▼ / OK | Elegir y confirmar (Volver cancela) |
+| País / Idioma | ▲ ▼ / OK | Elegir y confirmar: al elegir país va a Todas de ese país (Volver cancela) |
 | Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto) o Salir |
 | Radio | ▲ ▼ | Radio anterior / siguiente |
 | Radio | Volver | Seguir navegando (sigue sonando) |

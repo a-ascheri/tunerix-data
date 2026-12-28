@@ -18,6 +18,19 @@
 (function () {
     'use strict';
 
+    // Vidrio del menú: si el motor soporta backdrop-filter (Chromium 76+) se usa
+    // translúcido + blur; si no (Tizen 5.0 / Chromium 63), queda un gris sólido.
+    (function () {
+        var ok = false;
+        try {
+            ok = !!(window.CSS && CSS.supports &&
+                (CSS.supports('backdrop-filter', 'blur(2px)') || CSS.supports('-webkit-backdrop-filter', 'blur(2px)')));
+        } catch (e) { ok = false; }
+        var m = /Chrome\/(\d+)/.exec(navigator.userAgent || '');
+        if (m && parseInt(m[1], 10) < 76) ok = false;
+        if (ok) document.documentElement.classList.add('has-blur');
+    })();
+
     // ---------------------------------------------------------------- utilidades
     var $ = function (id) { return document.getElementById(id); };
     var KEY = {
@@ -326,10 +339,6 @@
     var lastId = null;
     try { lastId = localStorage.getItem(LAST_KEY); } catch (e) { lastId = null; }
     var lastStation = lastId ? activeById(lastId) : null;
-    if (lastStation) {
-        var lastRegion = Catalog.regionOf(lastStation);
-        if (regions.indexOf(lastRegion) >= 0) region = lastRegion;
-    }
 
     var section = 'home';
     var zone = 'spot';            // side | spot | rows | search | np | modal | exit | empty
@@ -338,6 +347,7 @@
     var rowIdx = 0;
     var spotIdx = 0;
     var spotStation = null;
+    var heroLast = false;         // el spotlight muestra la última radio aunque no sea del país elegido
     var sideIdx = 1;
 
     // ---------------------------------------------------------------- reproductor
@@ -517,8 +527,8 @@
         if (!s) return [];
         var playingThis = current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading');
         var main = playingThis
-            ? { id: 'open', label: tr('spotNow'), icon: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>', primary: true }
-            : { id: 'play', label: tr('spotListen'), icon: '<path d="M8 5v14l11-7z"/>', primary: true };
+            ? { id: 'open', label: tr('spotNow'), icon: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' }
+            : { id: 'play', label: tr('spotListen'), icon: '<path d="M8 5v14l11-7z"/>' };
         var fav = favorites.has(s.id)
             ? { id: 'fav', label: tr('spotFavOn'), icon: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>', on: true }
             : { id: 'fav', label: tr('spotFavAdd'), icon: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="none" stroke="currentColor" stroke-width="2"/>' };
@@ -551,7 +561,7 @@
         acts.innerHTML = '';
         spotActions(s).forEach(function (a) {
             var b = document.createElement('div');
-            b.className = 'btn' + (a.primary ? ' primary' : '') + (a.on ? ' on' : '');
+            b.className = 'btn' + (a.on ? ' on' : '');
             b.setAttribute('data-act', a.id);
             b.innerHTML = '<svg viewBox="0 0 24 24">' + a.icon + '</svg>' + esc(a.label);
             acts.appendChild(b);
@@ -582,12 +592,8 @@
         return r ? r.items[r.col] : null;
     }
     function refreshFocus() {
-        var side = $('side');
         var sideOn = zone === 'side' || zone === 'exit';   // el cartel de salida se muestra sobre el menú
-        side.classList.toggle('open', sideOn);
-        $('app').classList.toggle('side-open', sideOn);
-        var scrim = $('side-scrim');
-        if (scrim) scrim.classList.toggle('show', sideOn);
+        $('side').classList.toggle('open', sideOn);
         if (zone === 'side') {
             if (sideIdx < 0) sideIdx = 0;
             if (sideIdx >= SIDE.length) sideIdx = SIDE.length - 1;
@@ -601,7 +607,7 @@
         } else if (zone === 'spot') {
             layoutRows();
             var fs = focusedStation();
-            if (fs && spotStation !== fs) { clearTimeout(spotT); renderSpot(fs); }
+            if (fs && !heroLast && spotStation !== fs) { clearTimeout(spotT); renderSpot(fs); }
             var btns = $('spot-actions').children;
             if (!btns.length) { zone = rows.length ? 'rows' : 'empty'; return refreshFocus(); }
             if (spotIdx >= btns.length) spotIdx = btns.length - 1;
@@ -641,6 +647,7 @@
     // ---------------------------------------------------------------- secciones
     function showSection(id) {
         if (id === 'region' || id === 'lang') { openModal(id); return; }
+        heroLast = false;
         section = id;
         SIDE.forEach(function (it) { if (it.el) it.el.classList.toggle('current', it.id === section); });
         if (id === 'search') {
@@ -684,7 +691,9 @@
         if (!s || isTv(s)) return;
         addRecent(s);
         setLast(s);
-        npList = (list && list.filter(function (x) { return !isTv(x); }).length) ? list.filter(function (x) { return !isTv(x); }) : Catalog.byBand(s.band, region);
+        var listArr = (list || []).filter(function (x) { return !isTv(x); });
+        if (listArr.indexOf(s) < 0) listArr = Catalog.byBand(s.band, Catalog.regionOf(s));
+        npList = listArr.length ? listArr : [s];
         if (!(current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading'))) {
             lastTrack = null;
             player.play(s);
@@ -770,7 +779,7 @@
         var a = $('np-actions');
         var on = playerState === 'playing' || playerState === 'loading';
         a.innerHTML =
-            '<div class="btn primary" data-act="toggle" data-mode="' + (on ? 'pause' : 'play') + '"><svg viewBox="0 0 24 24">' + (on ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>') + '</svg>' + (on ? tr('npPause') : tr('npResume')) + '</div>' +
+            '<div class="btn" data-act="toggle" data-mode="' + (on ? 'pause' : 'play') + '"><svg viewBox="0 0 24 24">' + (on ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>') + '</svg>' + (on ? tr('npPause') : tr('npResume')) + '</div>' +
             '<div class="btn' + (favorites.has(s.id) ? ' on' : '') + '" data-act="fav"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"' + (favorites.has(s.id) ? '' : ' fill="none" stroke="currentColor" stroke-width="2"') + '/></svg>' + (favorites.has(s.id) ? tr('npFavOn') : tr('npFav')) + '</div>' +
             '<div class="btn" data-act="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>' + tr('npBack') + '</div>';
         if (zone === 'np') refreshFocus();
@@ -796,6 +805,7 @@
     }
     function closeNp() {
         $('np').classList.add('hidden');
+        heroLast = false;
         zone = rows.length ? 'rows' : 'empty';
         if (section === 'search') zone = 'search';
         renderMini();
@@ -944,14 +954,16 @@
                 refreshFocus();
                 return;
             }
+            // Elegir país reinicia la navegación en la sección Todas de ese país
+            // (aunque sea el mismo país que ya estaba seleccionado).
             if (modalCodes[modalIdx] !== region) {
                 region = modalCodes[modalIdx];
                 RadioStorage.saveRegion(region);
                 renderSide();
                 toast(tr('toastRegion', { name: regionName(region) }));
-                showSection(section === 'search' || section === 'region' || section === 'lang' ? 'home' : section);
-                return;
             }
+            showSection('all');
+            return;
         }
         zone = 'side';
         refreshFocus();
@@ -965,7 +977,8 @@
         if (section !== 'search') {
             var keep = focusedStation();
             renderRows(keep && keep.id);
-            if (rows.length) renderSpot(focusedStation());
+            if (heroLast && lastStation) renderSpot(lastStation);
+            else if (rows.length) renderSpot(focusedStation());
             else renderSpot(null);
         }
         if (npStation && !$('np').classList.contains('hidden')) {
@@ -1206,7 +1219,7 @@
                     refreshFocus(); return;
                 }
                 if (code === KEY.RIGHT) { if (spotIdx < $('spot-actions').children.length - 1) spotIdx++; refreshFocus(); return; }
-                if (code === KEY.DOWN) { if (rows.length) { zone = 'rows'; refreshFocus(); } return; }
+                if (code === KEY.DOWN) { if (rows.length) { heroLast = false; zone = 'rows'; refreshFocus(); } return; }
                 if (code === KEY.ENTER) {
                     var btn = $('spot-actions').children[spotIdx];
                     var a = btn && btn.getAttribute('data-act');
@@ -1283,7 +1296,8 @@
     updateStaticTexts();
     renderSide();
     renderRows();
-    // Recordar la última radio escuchada: queda seleccionada en el spotlight lista para "Escuchar".
+    // El país guardado manda para las filas. La última radio escuchada queda en el
+    // spotlight lista para "Escuchar", aunque pertenezca a otro país.
     if (lastStation && rows.length) {
         var r0 = rows[0];
         for (var li = 0; li < r0.items.length; li++) {
@@ -1291,8 +1305,9 @@
         }
     }
     spotIdx = 0;
-    renderSpot(focusedStation());
-    zone = rows.length ? 'spot' : 'empty';
+    heroLast = !!(lastStation && focusedStation() !== lastStation);
+    renderSpot(lastStation || focusedStation());
+    zone = (rows.length || lastStation) ? 'spot' : 'empty';
     refreshFocus();
     if (window.RemoteStations) RemoteStations.refresh(applyStations);
 
@@ -1304,7 +1319,8 @@
             var f = focusedStation();
             return {
                 zone: zone, section: section, region: region, row: rowIdx,
-                col: rows[rowIdx] ? rows[rowIdx].col : -1, focus: f && f.id,
+                col: rows[rowIdx] ? rows[rowIdx].col : -1,
+                focus: (zone === 'spot' && spotStation) ? spotStation.id : (f && f.id),
                 sideOpen: $('side').classList.contains('open'),
                 exitOpen: !$('exit-modal').classList.contains('hidden'),
                 modalOpen: !$('modal').classList.contains('hidden'),
