@@ -54,14 +54,16 @@
             <div class="mini-logo" id="mini-logo"></div>
             <div class="mini-text"><small id="mini-status"></small><b id="mini-name"></b><span id="mini-track"></span></div>
             <div class="eq"><i></i><i></i><i></i><i></i></div>
+            <div class="spinner mini-spinner"></div>
         </div>
     </div>
 
     <!-- Pantalla "Sonando ahora" (radios) -->
     <section id="np" class="np hidden">
         <div class="np-bg" id="np-bg"></div>
+        <img src="img/logo.svg" class="brand-corner np-brand" alt="" aria-hidden="true">
         <div class="np-body">
-            <div class="np-logo" id="np-logo"></div>
+            <div class="np-logo" id="np-logo"><div class="np-logo-art" id="np-logo-art"></div></div>
             <div class="np-info">
                 <div class="np-status" id="np-status"></div>
                 <h1 class="np-name" id="np-name"></h1>
@@ -70,13 +72,13 @@
                 <div class="np-actions" id="np-actions"></div>
             </div>
         </div>
-        <div class="hints"><span><kbd>◀ ▶</kbd> Elegir</span><span><kbd>▲ ▼</kbd> Otra radio</span><span><kbd>OK</kbd> Confirmar</span><span><kbd>Volver</kbd> Seguir navegando</span></div>
+        <div class="hints" id="np-hints"><span><kbd>◀ ▶</kbd> Elegir</span><span><kbd>▲ ▼</kbd> Otra radio</span><span><kbd>OK</kbd> Confirmar</span><span><kbd>Volver</kbd> Seguir navegando</span></div>
     </section>
 
-    <!-- Elegir país -->
+    <!-- Elegir país / idioma -->
     <div id="modal" class="modal hidden">
         <div class="modal-card">
-            <h2>Elegí el país</h2>
+            <h2 id="modal-title">Elegí el país</h2>
             <ul id="modal-list" class="modal-list"></ul>
         </div>
     </div>
@@ -84,11 +86,11 @@
     <!-- Confirmar salida -->
     <div id="exit-modal" class="modal hidden">
         <div class="modal-card exit-card">
-            <h2>¿Querés salir de Tunerix?</h2>
-            <p class="exit-text">La radio se detendrá y volverás al inicio de la TV.</p>
+            <h2 id="exit-title">¿Querés salir de Tunerix?</h2>
+            <p class="exit-text" id="exit-text">La radio se detendrá y volverás al inicio de la TV.</p>
             <div class="exit-actions">
-                <div class="btn primary exit-btn" data-act="cancel">Cancelar</div>
-                <div class="btn danger exit-btn" data-act="exit">Salir</div>
+                <div class="btn primary exit-btn" data-act="cancel" id="exit-cancel">Cancelar</div>
+                <div class="btn danger exit-btn" data-act="exit" id="exit-exit">Salir</div>
             </div>
         </div>
     </div>

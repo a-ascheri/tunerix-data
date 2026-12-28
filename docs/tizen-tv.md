@@ -402,17 +402,29 @@ tizen/
   tv-ui/index.html         interfaz para TV (solo radios)
   tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chromium 63
   tv-ui/img/bg-tv.jpg      fondo estilo Android ya horneado (degradé + micrófono)
-  tv-ui/js/tv-app.js       navegación con el control remoto (solo radios)
+  tv-ui/js/tv-app.js       navegación con el control remoto, secciones, idioma y última radio
   build.sh / build.ps1     build + firma + instalación
 docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 ```
 
+**Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio, Todas,
+Radios FM, Radios AM, Radios online, Seguir escuchando, Mis favoritas, País e
+Idioma. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
+escuchando (siempre al final, hasta 10 radios). En `localStorage` la app guarda
+`tunerix.tv.recents` (últimas 10 radios), `tunerix.tv.last` (última radio, que al
+arrancar queda seleccionada en el spotlight lista para **Escuchar**, sin autoplay)
+y `radio-mvp:lang` / `radio-mvp:region` / `radio-mvp:favorites` (compartidas con
+la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`.
+
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
 Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
-`gap` en flexbox, `aspect-ratio`, `backdrop-filter` ni `:focus-visible`. Por eso la
-UI móvil se veía rota en la TV y la interfaz `tv-ui` está escrita sin nada de eso.
-El motor compartido (`app/www/js`) también tiene que respetarlo: si se usa una API
-más nueva, el `play()` queda en silencio en "loading" y la radio nunca arranca.
+`gap` en flexbox, `aspect-ratio`, `color-mix`, `inset`, `clamp`/`min()`/`max()`,
+`:focus-visible` ni `backdrop-filter` sin prefijo. Por eso la UI móvil se veía rota
+en la TV y la interfaz `tv-ui` está escrita sin nada de eso. El desenfoque de
+vidrio se declara con `-webkit-backdrop-filter` y `backdrop-filter`: si el motor
+no lo entiende, igual queda el fondo oscuro translúcido. El motor compartido
+(`app/www/js`) también tiene que respetar las APIs faltantes: si se usa una más
+nueva, el `play()` queda en silencio en "loading" y la radio nunca arranca.
 
 **Rendimiento (medido en la TV de prueba):** el procesador de la TV es muy lento
 para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
@@ -426,15 +438,25 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 - Nada de `radial-gradient` grandes, `box-shadow` con blur ni `text-shadow`
   (salvo el `.np-bg` de la pantalla "Sonando ahora", que es estática).
 - Nada de `transform: scale()` animado en las tarjetas; el foco es un borde.
-- Las tarjetas usan borde verde menta y línea de acento, sin sombras difusas.
-- El menú lateral se muestra/oculta sin animar (display none/block) y el fondo
-  es una imagen fija, para no repintar toda la pantalla al abrirlo.
+- Las tarjetas usan borde verde menta, línea de acento y fondo translúcido con
+  degradé suave, sin sombras difusas.
+- El vidrio (blur) se aplica en **pocos contenedores**, no por tarjeta: menú
+  lateral, `.rows-viewport` (una sola capa para todas las filas), mini
+  reproductor, modales y resultados de búsqueda. Si en alguna TV el blur hiciera
+  lenta la navegación, se puede quitar `backdrop-filter` de `tv.css` sin tocar
+  el resto del diseño (quedan los fondos translúcidos).
+- El menú lateral está siempre montado y se muestra/oculta con opacidad,
+  `translateX` y `visibility` (~0.22 s), sin `display:none`, para animar sin
+  forzar layout; mientras está abierto, el fondo baja de opacidad.
 - Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
 - No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
 - Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
   cuando el foco se queda quieto.
 - Las flechas repetidas se descartan mientras la TV no terminó de dibujar el
   movimiento anterior. Así no se arma una cola de movimientos atrasados.
+- El spinner de carga es CSS puro (`@keyframes spin`) y reemplaza a las barras
+  del ecualizador en tarjetas, mini reproductor y pantalla "Sonando ahora"
+  mientras la radio está conectando.
 
 **Controles:**
 
@@ -442,8 +464,14 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 |---|---|---|
 | Navegación | ◀ ▶ ▲ ▼ / OK | Moverse / abrir |
 | Navegación | Volver | Abre el menú lateral (oculto por defecto) |
+| Slider (primera radio) | ◀ | Frena en la primera radio; recién al soltar y volver a pulsar abre el menú |
+| Menú lateral | ▲ ▼ / OK | Moverse / entrar a la sección |
+| Menú lateral | ◀ | No hace nada (límite físico: no cierra el menú) |
+| Menú lateral | ▶ | Cierra el menú y vuelve a la sección o slider |
 | Menú lateral | Volver | Pide confirmación para salir (Cancelar / Salir) |
-| Menú lateral | ◀ | Cierra el menú y vuelve a donde estabas |
+| Sección vacía (favoritas) | ◀ o Volver | Abre el menú lateral |
+| Sección vacía (favoritas) | ▶ | Vuelve a la sección vacía |
+| País / Idioma | ▲ ▼ / OK | Elegir y confirmar (Volver cancela) |
 | Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto) o Salir |
 | Radio | ▲ ▼ | Radio anterior / siguiente |
 | Radio | Volver | Seguir navegando (sigue sonando) |

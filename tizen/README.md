@@ -3,9 +3,16 @@
 Versión de Tunerix para televisores Samsung, **solo radios** (FM, AM y online), con
 una interfaz pensada para el control remoto y la estética de la app Android (fondo
 oscuro con micrófono de marca, tarjetas con acento por emisora, verde menta para el
-foco y barra flotante). El menú lateral está oculto por defecto: se abre con **◀** o
-**Atrás**, y **Atrás** con el menú abierto pide confirmación antes de salir. Reusa el
-motor y los datos de `../app/www`.
+foco, vidrio con desenfoque y barra flotante). El menú lateral está oculto por
+defecto: se abre con **◀** en la primera radio (soltando y volviendo a pulsar) o con
+**Atrás**, se cierra con **▶**, y **Atrás** con el menú abierto pide confirmación
+antes de salir. Reusa el motor y los datos de `../app/www`.
+
+Secciones del menú: **Buscar, Inicio, Todas, Radios FM, Radios AM, Radios online,
+Seguir escuchando, Mis favoritas, País e Idioma** (6 idiomas, igual que la app
+Android). Inicio muestra las filas Todas, Radios FM, Radios AM, Radios online y
+Seguir escuchando (al final, hasta 10 radios). La última radio escuchada queda
+seleccionada en el spotlight al volver a abrir la app, lista para **Escuchar**.
 
 > Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
 > operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la
