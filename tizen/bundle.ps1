@@ -31,7 +31,8 @@ Copy-Item -Path (Join-Path $here "icon.png") -Destination $OutDir -Force
 
 # Estilos/scripts de la UI móvil que la TV no usa
 foreach ($f in @("css\base.css", "css\cards.css", "css\player.css", "css\motion.css", "css\splash.css",
-                 "js\main.js", "js\ui.js", "js\tv-panel.js", "js\splash.js")) {
+                 "js\main.js", "js\ui.js", "js\tv-panel.js", "js\splash.js",
+                 "js\tv-resolvers.js", "js\youtube-player.js")) {
     $p = Join-Path $OutDir $f
     if (Test-Path $p) { Remove-Item $p -Force }
 }

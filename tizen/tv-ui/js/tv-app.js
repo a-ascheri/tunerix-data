@@ -2,15 +2,17 @@
 // Tunerix · interfaz para Samsung Tizen TV
 //
 // Navegación 100 % con el control remoto, estilo apps de streaming:
-//   - Menú lateral (Buscar, Inicio, TV en vivo, FM, AM, Online, Favoritas, País)
+//   - Menú lateral (Buscar, Inicio, Radio FM, Radio AM, Radio online, Favoritas, País)
 //   - "Spotlight" arriba con la emisora enfocada y sus acciones
 //   - Filas horizontales de tarjetas
-//   - TV a pantalla completa con OSD; arriba/abajo (u OK) abren el menú del
-//     reproductor con controles y la lista de canales del país.
 //   - Pantalla "Sonando ahora" para radios + mini reproductor al seguir navegando
 //
-// Usa el MISMO motor que la APK (js/player.js, tv-resolvers, youtube-player, nowplaying)
-// y los mismos datos (stations.json / lives.json desde GitHub).
+// Solo radios: los canales de TV/YouTube se quitaron porque en Samsung Tizen el
+// control remoto no puede operar los controles nativos del iframe de YouTube y la
+// API pública no permite saltar anuncios de forma fiable.
+//
+// Usa el MISMO motor que la APK (js/player.js, nowplaying) y los mismos datos
+// (stations.json desde GitHub).
 // Escrito en ES2017 para el Chromium 63 de Tizen 5.0 (sin ?. ni ??, ni flatMap).
 // ============================================================
 (function () {
@@ -18,7 +20,6 @@
 
     // ---------------------------------------------------------------- utilidades
     var $ = function (id) { return document.getElementById(id); };
-    var CFG = window.TUNERIX || {};
     var KEY = {
         LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13,
         BACK: 10009, ESC: 27, BACKSPACE: 8,
@@ -43,11 +44,24 @@
         return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     }
     function rgba(hex, a) { var c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+    function setAccent(el, hex) {
+        var accent = hex || '#bb5cff';
+        el.style.setProperty('--accent', accent);
+        el.style.setProperty('--accent-soft', rgba(accent, .22));
+        el.style.setProperty('--accent-border', rgba(accent, .55));
+        el.style.setProperty('--accent-glow', rgba(accent, .35));
+    }
     function regionName(code) { return (window.REGIONS && REGIONS[code]) || String(code || '').toUpperCase(); }
     function bandLabel(s) {
-        return s.band === 'tv' ? 'TV en vivo' : s.band === 'fm' ? 'Radio FM' : s.band === 'am' ? 'Radio AM' : 'Radio online';
+        return s.band === 'fm' ? 'Radio FM' : s.band === 'am' ? 'Radio AM' : 'Radio online';
     }
     function isTv(s) { return !!s && s.band === 'tv'; }
+    // Países que tienen al menos una radio activa (excluye países que solo tengan TV).
+    function activeRegions() {
+        var have = {};
+        Catalog.active().forEach(function (s) { if (!isTv(s)) have[Catalog.regionOf(s)] = true; });
+        return Catalog.regions().filter(function (code) { return have[code]; });
+    }
 
     var toastT = 0;
     function toast(msg, ms) {
@@ -97,14 +111,14 @@
     var recents = [];
     try { recents = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []; } catch (e) { recents = []; }
 
-    var regions = Catalog.regions();
+    var regions = activeRegions();
     var region = RadioStorage.loadRegion();
     if (regions.indexOf(region) < 0) region = regions.indexOf(DEFAULT_REGION) >= 0 ? DEFAULT_REGION : regions[0];
 
     var section = 'home';
-    var zone = 'spot';            // side | spot | rows | search | np | tv | zap | modal
-    var prevZone = 'rows';        // a dónde volver al salir del menú lateral
-    var rows = [];                // [{ title, sub, items, square, col, el, track, cards }]
+    var zone = 'spot';            // side | spot | rows | search | np | modal | exit
+    var prevZone = 'rows';        // a dónde volver al cerrar el menú lateral
+    var rows = [];                // [{ title, sub, items, col, el, track, cards }]
     var rowIdx = 0;
     var spotIdx = 0;
     var spotStation = null;
@@ -113,25 +127,15 @@
     // ---------------------------------------------------------------- reproductor
     var playerState = 'idle';
     var lastTrack = null;
-    var tvList = [];              // canales para el zapping
     var npList = [];              // radios para ▲▼ en "Sonando ahora"
-    var tvLoadT = 0;
 
-    // Menú del reproductor de TV (controles + canales del país)
-    var ytCtlIdx = 0, ytCtlActs = [], ytCtlBtns = [], ytCtlSig = '';
-    var tvMenuRow = 0;            // 0 = controles, 1 = canales
-    var tvChIdx = 0, tvChCards = [];
-    var ytAd = false, ytAdDismissed = false, ytAuto = false;
-    var ytPollT = 0;
-
-    var player = createPlayer($('audio-player'), onState, onTrack, $('video-player'));
+    var player = createPlayer($('audio-player'), onState, onTrack);
     var current = function () { return player.current; };
 
     // ---------------------------------------------------------------- menú lateral
     var ICONS = {
         search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
         home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-        tv: '<rect x="2.5" y="5" width="19" height="13.5" rx="2.5"/><path d="M8 2.5 12 5.6 16 2.5"/>',
         fm: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
         am: '<path d="M4 18 12 4l8 14M7 13h10"/><circle cx="12" cy="20" r="1"/>',
         online: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
@@ -141,7 +145,6 @@
     var SIDE = [
         { id: 'search', label: 'Buscar' },
         { id: 'home', label: 'Inicio' },
-        { id: 'tv', label: 'TV en vivo' },
         { id: 'fm', label: 'Radios FM' },
         { id: 'am', label: 'Radios AM' },
         { id: 'online', label: 'Radios online' },
@@ -178,58 +181,51 @@
     }
     function activeById(id) {
         var all = Catalog.active();
-        for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+        for (var i = 0; i < all.length; i++) if (all[i].id === id && !isTv(all[i])) return all[i];
         return null;
     }
     function buildRows() {
         var out = [];
         var push = function (title, items, opts) {
             if (!items || !items.length) return;
-            out.push({ title: title, sub: (opts && opts.sub) || (items.length + ''), items: items, square: !!(opts && opts.square), col: 0 });
+            out.push({ title: title, sub: (opts && opts.sub) || (items.length + ''), items: items, col: 0 });
         };
-        var tv = Catalog.byBand('tv', region);
         var fm = Catalog.byBand('fm', region);
         var am = Catalog.byBand('am', region);
         var on = Catalog.byBand('online', region);
-        var favs = Catalog.active().filter(function (s) { return favorites.has(s.id); });
+        var favs = Catalog.active().filter(function (s) { return !isTv(s) && favorites.has(s.id); });
         if (section === 'home') {
-            var rec = recents.map(activeById).filter(Boolean);
-            push('Seguir viendo y escuchando', rec, { sub: '' });
-            push('TV en vivo', tv);
+            var rec = recents.map(activeById).filter(function (s) { return s && !isTv(s); });
+            push('Seguir escuchando', rec, { sub: '' });
             push('Tus favoritas', favs);
-            push('Radios FM', fm, { square: true });
-            push('Radios AM', am, { square: true });
-            push('Radios online', on, { square: true });
-        } else if (section === 'tv') {
-            push('Todos los canales', tv);
-            byGenre(tv).forEach(function (g) { if (g.items.length < tv.length) push(g.genre, g.items); });
+            push('Radios FM', fm);
+            push('Radios AM', am);
+            push('Radios online', on);
         } else if (section === 'fm' || section === 'am' || section === 'online') {
             var list = section === 'fm' ? fm : section === 'am' ? am : on;
             var name = section === 'fm' ? 'Radios FM' : section === 'am' ? 'Radios AM' : 'Radios online';
-            push(name + ' · ' + regionName(region), list, { square: true });
-            byGenre(list).forEach(function (g) { if (g.items.length < list.length) push(g.genre, g.items, { square: true }); });
+            push(name + ' · ' + regionName(region), list);
+            byGenre(list).forEach(function (g) { if (g.items.length < list.length) push(g.genre, g.items); });
         } else if (section === 'fav') {
-            push('Canales favoritos', favs.filter(isTv));
-            push('Radios favoritas', favs.filter(function (s) { return !isTv(s); }), { square: true });
+            push('Radios favoritas', favs);
         }
         return out;
     }
 
-    function cardEl(s, square) {
+    function cardEl(s) {
         var c = document.createElement('div');
-        c.className = 'card' + (square ? ' square' : '');
+        c.className = 'card';
         c.setAttribute('data-id', s.id);
-        var accent = s.accent || '#bb5cff';
+        setAccent(c, s.accent);
         c.innerHTML =
+            '<span class="card-freq">' + esc(s.freq || bandLabel(s)) + '</span>' +
+            '<span class="card-fav"' + (favorites.has(s.id) ? '' : ' hidden') + '>★</span>' +
             '<div class="card-art">' +
-                '<div class="card-tint" style="background:linear-gradient(135deg,' + rgba(accent, 1) + ' 0%,' + rgba(accent, .8) + ' 55%,' + rgba(accent, .45) + ' 100%)"></div>' +
                 '<div class="card-logo"></div><div class="card-emoji"></div>' +
-                (isTv(s) ? '<span class="card-badge">EN VIVO</span>' : '') +
-                (favorites.has(s.id) ? '<span class="card-fav">★</span>' : '') +
-                '<span class="card-playing"></span>' +
             '</div>' +
             '<div class="card-name">' + esc(s.name) + '</div>' +
-            '<div class="card-sub">' + esc(isTv(s) ? (s.genre || 'TV') : [s.freq, s.genre].filter(Boolean).join(' · ')) + '</div>';
+            '<div class="card-sub">' + esc(s.genre || bandLabel(s)) + '</div>' +
+            '<span class="card-playing"></span>';
         paintLogo(c.querySelector('.card-logo'), s, c.querySelector('.card-emoji'));
         return c;
     }
@@ -240,25 +236,25 @@
         rows = buildRows();
         if (!rows.length) {
             var msg = section === 'fav'
-                ? 'Todavía no tenés favoritas. Elegí una radio o canal y marcá ★ Favorita.'
+                ? 'Todavía no tenés favoritas. Elegí una radio y marcá ★ Favorita.'
                 : 'No hay emisoras para ' + regionName(region) + ' en esta sección. Probá otro país desde el menú.';
             wrap.innerHTML = '<div class="row"><div class="empty-row">' + esc(msg) + '</div></div>';
         }
         rows.forEach(function (r, ri) {
             var row = document.createElement('div');
-            row.className = 'row' + (r.square ? '' : '');
+            row.className = 'row';
             row.innerHTML = '<div class="row-title">' + esc(r.title) + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</div>';
             var track = document.createElement('div');
             track.className = 'row-track';
             r.cards = r.items.map(function (s, ci) {
-                var c = cardEl(s, r.square);
+                var c = cardEl(s);
                 if (keepId && s.id === keepId && rowIdx === ri) r.col = ci;
                 track.appendChild(c);
                 return c;
             });
             row.appendChild(track);
             r.el = row; r.track = track; r.x = null;
-            row.style.height = rowHeight(r) + 'px';
+            row.style.height = ROW_H + 'px';
             wrap.appendChild(row);
         });
         if (rowIdx >= rows.length) rowIdx = Math.max(0, rows.length - 1);
@@ -266,14 +262,14 @@
         markPlaying();
     }
 
-    function rowHeight(r) { return r.square ? 440 : 410; }
+    var CARD_W = 320, CARD_GAP = 28, ROW_H = 440;
     var lastY = null;
     function layoutRows() {
         var y = 0;
-        for (var i = 0; i < rowIdx && i < rows.length; i++) y += rowHeight(rows[i]);
+        for (var i = 0; i < rowIdx && i < rows.length; i++) y += ROW_H;
         if (y !== lastY) { $('rows').style.transform = 'translate3d(0,' + (-y) + 'px,0)'; lastY = y; }
         rows.forEach(function (r) {
-            var x = -r.col * ((r.square ? 260 : 400) + 28);
+            var x = -r.col * (CARD_W + CARD_GAP);
             if (r.x !== x) { r.track.style.transform = 'translate3d(' + x + 'px,0,0)'; r.x = x; }
         });
     }
@@ -282,11 +278,9 @@
     function spotActions(s) {
         if (!s) return [];
         var playingThis = current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading');
-        var main = isTv(s)
-            ? { id: 'play', label: 'Ver ahora', icon: '<path d="M8 5v14l11-7z"/>', primary: true }
-            : playingThis
-                ? { id: 'open', label: 'Sonando ahora', icon: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>', primary: true }
-                : { id: 'play', label: 'Escuchar', icon: '<path d="M8 5v14l11-7z"/>', primary: true };
+        var main = playingThis
+            ? { id: 'open', label: 'Sonando ahora', icon: '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>', primary: true }
+            : { id: 'play', label: 'Escuchar', icon: '<path d="M8 5v14l11-7z"/>', primary: true };
         var fav = favorites.has(s.id)
             ? { id: 'fav', label: 'En favoritas', icon: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>', on: true }
             : { id: 'fav', label: 'Agregar a favoritas', icon: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="none" stroke="currentColor" stroke-width="2"/>' };
@@ -299,7 +293,7 @@
             $('spot-kicker').textContent = '';
             $('spot-title').textContent = 'Tunerix';
             $('spot-meta').innerHTML = '';
-            $('spot-desc').textContent = 'Radios y canales en vivo.';
+            $('spot-desc').textContent = 'Radios en vivo.';
             acts.innerHTML = '';
             setBackdrop(null);
             return;
@@ -308,14 +302,12 @@
         $('spot-kicker').textContent = isCur && playerState !== 'idle' ? 'Sonando ahora' : bandLabel(s);
         $('spot-title').textContent = s.name;
         var meta = [];
-        if (isTv(s)) meta.push('<span class="live">EN VIVO</span>');
-        if (!isTv(s) && s.freq) meta.push(esc(s.freq));
+        if (s.freq) meta.push(esc(s.freq));
         if (s.genre) meta.push(esc(s.genre));
         meta.push(esc(regionName(Catalog.regionOf(s))));
         $('spot-meta').innerHTML = meta.join('<span class="dot"></span>');
         var desc;
         if (isCur && lastTrack && lastTrack.title) desc = '♪ ' + lastTrack.title + (lastTrack.artist ? ' — ' + lastTrack.artist : '');
-        else if (isTv(s)) desc = 'Señal en vivo de ' + s.name + '. Mirala a pantalla completa y cambiá de canal con ▲ ▼.';
         else desc = 'Escuchá ' + s.name + ' en vivo mientras seguís navegando.';
         $('spot-desc').textContent = desc;
         acts.innerHTML = '';
@@ -337,9 +329,7 @@
         spotT = setTimeout(function () { if (spotWanted !== spotStation) renderSpot(spotWanted); }, 350);
     }
     function setBackdrop(s) {
-        var logo = document.querySelector('.backdrop-logo');
-        logo.style.backgroundImage = '';
-        if (s) logoUrl(s, function (url) { if (spotStation === s && url) logo.style.backgroundImage = 'url("' + url + '")'; });
+        setAccent(document.documentElement, s && s.accent);
     }
 
     // ---------------------------------------------------------------- foco
@@ -355,8 +345,13 @@
     }
     function refreshFocus() {
         var side = $('side');
-        side.classList.toggle('open', zone === 'side');
+        var sideOn = zone === 'side' || zone === 'exit';   // el cartel de salida se muestra sobre el menú
+        side.classList.toggle('open', sideOn);
+        var scrim = $('side-scrim');
+        if (scrim) scrim.classList.toggle('show', sideOn);
         if (zone === 'side') {
+            if (sideIdx < 0) sideIdx = 0;
+            if (sideIdx >= SIDE.length) sideIdx = SIDE.length - 1;
             setFocusEl(SIDE[sideIdx].el);
         } else if (zone === 'rows') {
             var r = rows[rowIdx];
@@ -380,9 +375,26 @@
             setFocusEl(nb[npIdx]);
         } else if (zone === 'modal') {
             modalFocus();
+        } else if (zone === 'exit') {
+            exitFocus();
         } else {
             setFocusEl(null);
         }
+    }
+
+    // Abre el menú lateral (oculto por defecto) guardando desde dónde se abrió.
+    function openSide(fromZone) {
+        if (zone === 'side') return;
+        prevZone = fromZone || (zone === 'spot' || zone === 'rows' || zone === 'search' ? zone : 'rows');
+        var cur = -1;
+        SIDE.forEach(function (it, i) { if (it.id === section) cur = i; });
+        if (cur >= 0) sideIdx = cur;
+        zone = 'side';
+        refreshFocus();
+    }
+    function closeSide() {
+        zone = section === 'search' ? 'search' : (prevZone === 'spot' ? 'spot' : 'rows');
+        refreshFocus();
     }
 
     // ---------------------------------------------------------------- secciones
@@ -413,12 +425,8 @@
         if (favorites.has(s.id)) { favorites.delete(s.id); toast('Quitada de favoritas'); }
         else { favorites.add(s.id); toast('★ Agregada a favoritas'); }
         RadioStorage.saveFavorites(favorites);
-        var marks = document.querySelectorAll('.card[data-id="' + s.id + '"] .card-art');
-        for (var i = 0; i < marks.length; i++) {
-            var f = marks[i].querySelector('.card-fav');
-            if (favorites.has(s.id) && !f) { f = document.createElement('span'); f.className = 'card-fav'; f.textContent = '★'; marks[i].appendChild(f); }
-            else if (!favorites.has(s.id) && f) f.parentNode.removeChild(f);
-        }
+        var marks = document.querySelectorAll('.card[data-id="' + s.id + '"] .card-fav');
+        for (var i = 0; i < marks.length; i++) marks[i].hidden = !favorites.has(s.id);
     }
     function addRecent(s) {
         recents = [s.id].concat(recents.filter(function (id) { return id !== s.id; })).slice(0, 12);
@@ -427,20 +435,14 @@
 
     // ---------------------------------------------------------------- reproducir
     function play(s, list) {
-        if (!s) return;
+        if (!s || isTv(s)) return;
         addRecent(s);
-        if (isTv(s)) {
-            // El menú del reproductor muestra TODOS los canales de TV del país elegido.
-            tvList = Catalog.byBand('tv', region);
-            openTv(s);
-        } else {
-            npList = (list && list.filter(function (x) { return !isTv(x); }).length) ? list.filter(function (x) { return !isTv(x); }) : Catalog.byBand(s.band, region);
-            if (!(current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading'))) {
-                lastTrack = null;
-                player.play(s);
-            }
-            openNp(s);
+        npList = (list && list.filter(function (x) { return !isTv(x); }).length) ? list.filter(function (x) { return !isTv(x); }) : Catalog.byBand(s.band, region);
+        if (!(current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading'))) {
+            lastTrack = null;
+            player.play(s);
         }
+        openNp(s);
     }
     function listOfFocusedRow() { var r = rows[rowIdx]; return r ? r.items : null; }
 
@@ -449,7 +451,6 @@
         markPlaying();
         renderMini();
         if (!$('np').classList.contains('hidden')) renderNpStatus();
-        if (isTv(station) && !$('tv').classList.contains('off')) tvStateUi(state, station);
         if (zone === 'spot' || zone === 'rows') {
             if (spotStation && station && spotStation.id === station.id) { var keep = spotIdx; renderSpot(spotStation); spotIdx = keep; refreshFocus(); }
         }
@@ -462,20 +463,26 @@
     }
     function markPlaying() {
         var cur = current();
-        var els = document.querySelectorAll('.card-playing');
-        for (var i = 0; i < els.length; i++) els[i].innerHTML = '';
-        if (!cur || (playerState !== 'playing' && playerState !== 'loading')) return;
-        var mine = document.querySelectorAll('.card[data-id="' + cur.id + '"] .card-playing');
-        for (var j = 0; j < mine.length; j++) mine[j].innerHTML = '<span class="eq"><i></i><i></i><i></i><i></i></span>';
+        var active = cur && (playerState === 'playing' || playerState === 'loading');
+        var cards = document.querySelectorAll('.card');
+        for (var i = 0; i < cards.length; i++) {
+            var isCur = !!active && cards[i].getAttribute('data-id') === cur.id;
+            cards[i].classList.toggle('playing', isCur);
+            cards[i].classList.toggle('loading', isCur && playerState === 'loading');
+            var pl = cards[i].querySelector('.card-playing');
+            if (pl) pl.innerHTML = isCur ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : '';
+        }
     }
 
     // ---------------------------------------------------------------- mini reproductor
     function renderMini() {
         var cur = current();
-        var show = cur && !isTv(cur) && playerState !== 'idle' && $('np').classList.contains('hidden');
+        var show = cur && playerState !== 'idle' && $('np').classList.contains('hidden');
         var m = $('mini');
         m.classList.toggle('hidden', !show);
         if (!show) return;
+        setAccent(m, cur.accent);
+        m.setAttribute('data-state', playerState);
         var logo = $('mini-logo');
         if (logo.getAttribute('data-id') !== cur.id) { logo.setAttribute('data-id', cur.id); logo.style.backgroundImage = ''; logo.textContent = ''; paintLogo(logo, cur); }
         $('mini-status').textContent = statusText(playerState);
@@ -493,8 +500,7 @@
     function openNp(s) {
         npStation = s;
         $('np').classList.remove('hidden');
-        $('np').style.setProperty('--accent', s.accent || '#bb5cff');
-        $('np-bg').style.background = 'radial-gradient(closest-side,' + (s.accent || '#bb5cff') + ', transparent 70%)';
+        setAccent($('np'), s.accent);
         var logo = $('np-logo');
         logo.style.backgroundImage = ''; logo.textContent = '';
         paintLogo(logo, s);
@@ -550,406 +556,6 @@
         openNp(next);
     }
 
-    // ---------------------------------------------------------------- TV a pantalla completa
-    var osdT = 0;
-    var tvStation = null;
-    function openTv(s) {
-        tvStation = s;
-        ytMuted = false;
-        ytLoaded = false;
-        clearTimeout(ytLoadedT);
-        lastProgress = 0;
-        clearTimeout(errT);
-        var tv = $('tv');
-        tv.classList.remove('off');
-        $('tv-error').classList.add('hidden');
-        $('zap').classList.add('hidden');
-        hideYtCtl();
-        clearTimeout(ytPollT);
-        ytAd = false; ytAdDismissed = false; ytAuto = false; ytCtlIdx = 0;
-        tvMenuRow = 0; tvChIdx = Math.max(0, tvList.indexOf(s));
-        renderTvHints(s);
-        zone = 'tv';
-        setFocusEl(null);
-        renderOsd(s);
-        showOsd(6000);
-        tv.classList.add('loading');
-        clearTimeout(tvLoadT);
-        tvLoadT = setTimeout(function () {
-            if (tvStation === s && playerState !== 'playing' && !videoAlive() && !(s.youtube && ytLoaded)) tvError(s, 'timeout');
-        }, 30000);
-        player.play(s);
-        // Callback para resultado real de skipAd (viene del bridge vía postMessage)
-        if (s.youtube && player.yt && player.yt.setOnSkip) {
-            player.yt.setOnSkip(function (data) {
-                var ok = data && data.ok;
-                if (ok) {
-                    toast('Publicidad saltada', 2000);
-                    // Si el menú estaba abierto auto, cerrarlo
-                    if (zone === 'ytctl' && ytAuto) closeYtCtl();
-                } else {
-                    toast('No se pudo saltar (anuncio no saltable)', 2500);
-                    // Asegurar menú abierto con botón "Saltar anuncio"
-                    if (zone !== 'ytctl' && !ytAdDismissed) { ytAuto = true; openYtCtl(true); }
-                }
-            });
-        }
-        renderMini();
-    }
-    function renderOsd(s) {
-        var logo = $('osd-logo');
-        logo.style.backgroundImage = ''; logo.textContent = '';
-        paintLogo(logo, s);
-        $('osd-name').textContent = s.name;
-        $('osd-meta').textContent = [s.genre, regionName(Catalog.regionOf(s))].filter(Boolean).join('  ·  ');
-        var i = tvList.indexOf(s);
-        $('osd-num').textContent = i >= 0 ? (i + 1) + ' / ' + tvList.length : '';
-    }
-    function showOsd(ms) {
-        var o = $('osd');
-        o.classList.add('show');
-        clearTimeout(osdT);
-        osdT = setTimeout(function () { if (playerState === 'playing' && zone !== 'ytctl') o.classList.remove('show'); }, ms || 4000);
-    }
-    // YouTube cargó el video (llegó el título). En la TV, desde https, a veces reproduce sin
-    // avisar "reproduciendo": en ese caso no se muestra el cartel por tiempo de espera
-    // (solo ante un error real de YouTube) y la ruedita se saca a los pocos segundos.
-    var ytLoaded = false, ytLoadedT = 0;
-    window.addEventListener('tunerix:yt-loaded', function () {
-        if (!tvStation || !tvStation.youtube || ytLoaded) return;
-        ytLoaded = true;
-        clearTimeout(ytLoadedT);
-        ytLoadedT = setTimeout(function () {
-            if (tvStation && tvStation.youtube && playerState !== 'playing') {
-                clearTimeout(tvLoadT);
-                $('tv').classList.remove('loading');
-            }
-        }, 8000);
-    });
-
-    // YouTube arrancó silenciado porque el navegador no dejó activar el sonido solo (autoplay).
-    var ytMuted = false;
-    window.addEventListener('tunerix:yt-muted', function (e) {
-        ytMuted = !!(e && e.detail);
-        if (ytMuted && tvStation) toast('Sin sonido: pulsá OK para activar el audio', 5000);
-        else if (!ytMuted && tvStation) toast('🔊 Sonido activado', 2000);
-    });
-
-    // El cartel de error depende de la reproducción REAL, no solo del estado del motor:
-    // los motores reportan errores transitorios (reintentos de hls.js, primera URL de
-    // Telefe, error del canal anterior al hacer zapping) y después arrancan solos.
-    var lastProgress = 0;     // última vez que el video avanzó (ms)
-    var errT = 0;
-    function videoAlive() { return Date.now() - lastProgress < 4000; }
-    function tvOk() {
-        clearTimeout(errT); clearTimeout(tvLoadT);
-        $('tv-error').classList.add('hidden');
-        $('tv').classList.remove('loading');
-    }
-    $('video-player').addEventListener('timeupdate', function () {
-        var v = this;
-        if ($('tv').classList.contains('off') || v.paused) return;
-        if (v.__last !== v.currentTime) {
-            v.__last = v.currentTime;
-            lastProgress = Date.now();
-            if (!$('tv-error').classList.contains('hidden') || $('tv').classList.contains('loading')) tvOk();
-        }
-    });
-    function tvStateUi(state, s) {
-        var tv = $('tv');
-        tv.classList.toggle('loading', state === 'loading' && !videoAlive());
-        if (state === 'playing') { lastProgress = Date.now(); tvOk(); showOsd(3500); }
-        if (state === 'paused') { $('osd').classList.add('show'); clearTimeout(osdT); }
-        if (state === 'error') {
-            // Se espera unos segundos: si en ese tiempo el video avanza o el motor se recupera, no se muestra nada.
-            clearTimeout(errT);
-            errT = setTimeout(function () {
-                if (tvStation === s && playerState !== 'playing' && !videoAlive()) tvError(s, 'error');
-            }, 6000);
-        }
-    }
-    function tvError(s, kind) {
-        $('tv').classList.remove('loading');
-        var why;
-        var yt = !!(s && s.youtube);
-        var needsRef = !!(s && s.headers && Object.keys(s.headers).some(function (k) { return k.toLowerCase() === 'referer'; }));
-        if (yt && !CFG.ytHostUrl) why = 'Los canales de YouTube necesitan la página del reproductor publicada (ver docs/tv).';
-        else if (yt) why = 'YouTube no respondió. Revisá que la página del reproductor (' + CFG.ytHostUrl.replace(/^https?:\/\//, '').split('#')[0] + ') esté publicada con GitHub Pages.';
-        else if (needsRef && !CFG.refererProxy) why = 'Este canal exige un proxy de Referer que todavía no está configurado (ver docs/tv).';
-        else why = kind === 'timeout' ? 'La señal tardó demasiado en responder.' : 'La señal no está disponible en este momento.';
-        $('tv-error-why').textContent = why;
-        $('tv-error').classList.remove('hidden');
-        $('osd').classList.add('show');
-        clearTimeout(osdT);
-    }
-    function closeTv() {
-        clearTimeout(tvLoadT);
-        clearTimeout(ytFocusBackT);
-        if (player.yt && player.yt.blurIframe) player.yt.blurIframe();
-        hideYtCtl();
-        clearTimeout(ytPollT);
-        ytAd = false; ytAdDismissed = false; ytAuto = false;
-        player.stop();
-        $('tv').classList.add('off');
-        $('tv').classList.remove('loading');
-        $('zap').classList.add('hidden');
-        tvStation = null;
-        zone = section === 'search' ? 'search' : (rows.length ? 'rows' : 'side');
-        if (spotStation) renderSpot(spotStation);
-        refreshFocus();
-    }
-
-    // ---------------------------------------------------------------- menú del reproductor
-    function tvMenuActive() {
-        return !!(tvStation && !$('tv').classList.contains('off'));
-    }
-    function ytActive() {
-        return !!(tvStation && tvStation.youtube && player.yt && !$('tv').classList.contains('off'));
-    }
-    function ytState() {
-        try { return player.yt.getState(); } catch (e) { return null; }
-    }
-    function qualityLabel(q) {
-        var map = {
-            highres: '4K', hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p',
-            large: '480p', medium: '360p', small: '240p', tiny: '144p',
-            auto: 'Auto', default: 'Auto'
-        };
-        return map[q] || (q ? String(q) : 'Auto');
-    }
-    function renderTvHints(s) {
-        var h = $('osd-hints');
-        if (!h) return;
-        if (s && s.youtube) {
-            h.innerHTML = '<span><kbd>OK / ▲ ▼</kbd> Menú</span><span><kbd>◀ ▶</kbd> ±10 s</span><span><kbd>Volver</kbd> Salir</span>';
-        } else {
-            h.innerHTML = '<span><kbd>OK / ▲ ▼</kbd> Menú</span><span><kbd>Volver</kbd> Salir</span>';
-        }
-    }
-
-    // Fila de canales del país. tvList siempre contiene todos los canales de TV del país.
-    function tvChannels() {
-        return (tvList && tvList.length) ? tvList : Catalog.byBand('tv', region);
-    }
-    function renderTvChannels() {
-        var list = tvChannels();
-        var row = $('yt-ch-row');
-        row.innerHTML = '';
-        tvChCards = list.map(function (s) {
-            var c = cardEl(s, false);
-            row.appendChild(c);
-            return c;
-        });
-        tvChIdx = Math.max(0, list.indexOf(tvStation));
-        if (tvChIdx >= list.length) tvChIdx = Math.max(0, list.length - 1);
-        $('yt-ch-title').textContent = 'Canales de TV · ' + regionName(region);
-        tvChFocus();
-        markPlaying();
-    }
-    function tvChFocus() {
-        $('yt-ch-row').style.transform = 'translateX(' + (-Math.max(0, tvChIdx - 1) * 324) + 'px)';
-    }
-    function ytCtlFocus() {
-        for (var i = 0; i < ytCtlBtns.length; i++) ytCtlBtns[i].classList.toggle('focus', i === ytCtlIdx);
-    }
-    function tvMenuFocus() {
-        if (tvMenuRow === 0) {
-            for (var i = 0; i < ytCtlBtns.length; i++) ytCtlBtns[i].classList.toggle('focus', i === ytCtlIdx);
-            setFocusEl(ytCtlBtns[ytCtlIdx] || null);
-        } else {
-            for (var j = 0; j < ytCtlBtns.length; j++) ytCtlBtns[j].classList.remove('focus');
-            setFocusEl(tvChCards[tvChIdx] || null);
-        }
-        tvChFocus();
-    }
-    function ytCtlBuild(st) {
-        st = st || {};
-        var acts = [];
-        if (tvStation && tvStation.youtube) {
-            if (st.ad) acts.push({ act: 'skip', label: 'Saltar anuncio (OK)', ad: true });
-            acts.push({ act: 'toggle', label: (st.state === 1 || st.state === 3) ? 'Pausa' : 'Reproducir' });
-            acts.push({ act: 'back10', label: '« 10 s' });
-            acts.push({ act: 'fwd10', label: '10 s »' });
-            var capOn = !!(st && st.cap);
-            acts.push({ act: 'captions', label: capOn ? 'Subtítulos: ON' : 'Subtítulos: OFF' });
-            acts.push({ act: 'quality', label: 'Calidad: ' + qualityLabel(st.quality) });
-        } else {
-            acts.push({ act: 'toggle', label: (playerState === 'playing' && tvStation && !tvStation.youtube) ? 'Pausa' : 'Reproducir' });
-            acts.push({ act: 'reload', label: 'Reintentar' });
-        }
-        ytCtlActs = acts;
-        var row = $('yt-ctl-row');
-        row.innerHTML = '';
-        ytCtlBtns = acts.map(function (a) {
-            var b = document.createElement('div');
-            b.className = 'yt-btn' + (a.ad ? ' ad' : '');
-            b.textContent = a.label;
-            row.appendChild(b);
-            return b;
-        });
-        if (ytCtlIdx >= ytCtlBtns.length) ytCtlIdx = ytCtlBtns.length - 1;
-        if (ytCtlIdx < 0) ytCtlIdx = 0;
-        if (tvMenuRow === 0) ytCtlFocus();
-    }
-    function ytCtlRefresh(st, force) {
-        st = st || {};
-        var sig = [st.ad ? 1 : 0, st.state, st.muted ? 1 : 0, st.quality || '',
-            tvStation && tvStation.youtube ? 1 : 0, playerState, st.cap ? 1 : 0].join('|');
-        if (force || sig !== ytCtlSig) {
-            ytCtlSig = sig;
-            // Si estaba enfocado "Saltar anuncio" y el anuncio terminó, pasa a Pausa/Reproducir.
-            if (!st.ad && ytCtlActs[ytCtlIdx] && ytCtlActs[ytCtlIdx].act === 'skip') ytCtlIdx = 0;
-            ytCtlBuild(st);
-        }
-    }
-    function openYtCtl(focusSkip) {
-        if (!tvMenuActive()) return;
-        var st = ytState() || {};
-        ytAd = !!st.ad;
-        if (focusSkip && st.ad) ytCtlIdx = 0;
-        tvMenuRow = 0;
-        $('yt-ctl').classList.remove('hidden');
-        $('osd').classList.add('show', 'menu');
-        clearTimeout(osdT);
-        zone = 'ytctl';
-        setFocusEl(null);
-        // En Tizen el foco puede quedar en el iframe de YouTube: forzar foco en la app
-        // para que los eventos de teclas (LEFT/RIGHT/ENTER) lleguen al handler.
-        try { $('tv').focus(); } catch (e) {}
-        try { document.body.focus(); } catch (e) {}
-        ytCtlSig = '';
-        ytCtlRefresh(st, true);
-        renderTvChannels();
-        tvMenuFocus();
-    }
-    function hideYtCtl() {
-        $('yt-ctl').classList.add('hidden');
-        $('osd').classList.remove('menu');
-        ytCtlSig = '';
-        ytCtlActs = [];
-        ytCtlBtns = [];
-        tvChCards = [];
-    }
-    function closeYtCtl() {
-        if (ytAd) ytAdDismissed = true;
-        hideYtCtl();
-        clearTimeout(ytPollT);
-        if (zone === 'ytctl') zone = 'tv';
-        ytAuto = false;
-        // Restaurar foco en la app al cerrar el menú
-        try { $('tv').focus(); } catch (e) {}
-        showOsd(2500);
-    }
-    function tvChSelect() {
-        var list = tvChannels();
-        var s = list[tvChIdx];
-        hideYtCtl();
-        zone = 'tv';
-        ytAuto = false;
-        if (s && s !== tvStation) { addRecent(s); openTv(s); }
-        else showOsd(2500);
-    }
-    function ytCtlAct(act) {
-        if (!tvMenuActive()) return;
-        if (act === 'toggle') { player.toggle(); }
-        else if (act === 'reload') { openTv(tvStation); return; }
-        if (!ytActive()) {
-            setTimeout(function () {
-                if (zone === 'ytctl' && tvMenuActive()) ytCtlRefresh({}, true);
-            }, 450);
-            return;
-        }
-        if (act === 'skip') {
-            toast('Saltando publicidad…', 2000);
-            player.yt.skipAd();
-            // Si el anuncio sigue, YouTube lo marcó como no saltable: avisar en vez de fingir.
-            setTimeout(function () {
-                if (!ytActive()) return;
-                var s2 = ytState() || {};
-                if (s2.ad) toast('No se pudo saltar (anuncio no saltable)');
-                else if (zone === 'ytctl') ytCtlRefresh(s2, true);
-            }, 2500);
-            return;
-        }
-        if (act === 'back10') player.yt.seekBy(-10);
-        else if (act === 'fwd10') player.yt.seekBy(10);
-        else if (act === 'captions') {
-            player.yt.toggleCaptions();
-            setTimeout(function () {
-                if (zone === 'ytctl' && tvMenuActive()) ytCtlRefresh(ytState() || {}, true);
-            }, 450);
-            return;
-        }
-        else if (act === 'quality') {
-            var qs = player.yt.getQualities() || [];
-            var order = ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny', 'default'];
-            var avail = order.filter(function (q) { return q === 'default' || qs.indexOf(q) >= 0; });
-            if (!avail.length) avail = ['default'];
-            var cur = (ytState() || {}).quality || 'default';
-            var i = avail.indexOf(cur);
-            var next = avail[(i + 1) % avail.length];
-            player.yt.setQuality(next);
-            // Algunos reproductores embebidos ignoran el cambio: si no se aplicó, avisar.
-            setTimeout(function () {
-                if (!ytActive()) return;
-                var s2 = ytState() || {};
-                if (next !== 'default' && s2.quality && s2.quality !== next) {
-                    toast('Este reproductor no permite cambiar la calidad');
-                }
-                if (zone === 'ytctl') ytCtlRefresh(s2, true);
-            }, 3000);
-            return;
-        }
-        setTimeout(function () {
-            if (zone === 'ytctl' && tvMenuActive()) ytCtlRefresh(ytState() || {}, true);
-        }, 450);
-    }
-    function ytPoll() {
-        if (!tvMenuActive()) {
-            if (zone === 'ytctl') closeYtCtl();
-            return;
-        }
-        if (!ytActive()) {
-            if (zone === 'ytctl') ytCtlRefresh({}, false);
-            return;
-        }
-        var st = ytState();
-        if (!st) return;
-        // Si el video ya tiene sonido (por cualquier vía), se limpia el aviso de autoplay mudo.
-        if (st.muted === false) ytMuted = false;
-        if (st.ad) {
-            var wasAd = ytAd;
-            ytAd = true;
-            if (!wasAd) {
-                ytAdDismissed = false;
-                if (zone === 'ytctl') { ytCtlIdx = 0; tvMenuRow = 0; ytCtlRefresh(st, true); tvMenuFocus(); }
-            }
-            if (zone !== 'ytctl' && !ytAdDismissed) {
-                ytAuto = true;
-                openYtCtl(true);
-            } else if (zone === 'ytctl') {
-                ytCtlRefresh(st, false);
-            }
-            showOsd(4000);
-        } else {
-            if (ytAd) {
-                ytAd = false;
-                if (zone === 'ytctl' && ytAuto) { closeYtCtl(); return; }
-                if (zone === 'ytctl') { ytCtlIdx = 0; ytCtlRefresh(st, true); tvMenuFocus(); }
-            }
-            ytAdDismissed = false;
-            if (zone === 'ytctl') ytCtlRefresh(st, false);
-        }
-    }
-    // Poll más rápido en YouTube (400ms) para detectar anuncios al instante
-    var ytPollInterval = 900;
-    function scheduleYtPoll() {
-        ytPoll();
-        clearTimeout(ytPollT);
-        ytPollT = setTimeout(scheduleYtPoll, ytActive() ? 400 : 900);
-    }
-    scheduleYtPoll();
-
     // ---------------------------------------------------------------- búsqueda
     var KB = [];
     (function () {
@@ -978,11 +584,11 @@
         var box = $('search-results');
         box.innerHTML = '';
         resItems = q ? Catalog.active().filter(function (s) {
-            return norm(s.name + ' ' + (s.freq || '') + ' ' + (s.genre || '') + ' ' + regionName(Catalog.regionOf(s))).indexOf(q) >= 0;
+            return !isTv(s) && norm(s.name + ' ' + (s.freq || '') + ' ' + (s.genre || '') + ' ' + regionName(Catalog.regionOf(s))).indexOf(q) >= 0;
         }).slice(0, 12) : [];
-        $('search-title').textContent = !q ? 'Escribí el nombre de una radio o canal'
+        $('search-title').textContent = !q ? 'Escribí el nombre de una radio'
             : resItems.length ? 'Resultados para "' + query + '"' : 'No encontramos nada con "' + query + '"';
-        resCards = resItems.map(function (s) { var c = cardEl(s, false); box.appendChild(c); return c; });
+        resCards = resItems.map(function (s) { var c = cardEl(s); box.appendChild(c); return c; });
         markPlaying();
         if (resIdx >= resItems.length) resIdx = Math.max(0, resItems.length - 1);
     }
@@ -993,7 +599,7 @@
     function searchKey(code) {
         if (sZone === 'kb') {
             var wideRow = KB[kbR].length === 2;
-            if (code === KEY.LEFT) { if (kbC > 0) kbC--; else { prevZone = 'search'; zone = 'side'; } }
+            if (code === KEY.LEFT) { if (kbC > 0) kbC--; else { openSide('search'); return; } }
             else if (code === KEY.RIGHT) {
                 if (kbC < KB[kbR].length - 1) kbC++;
                 else if (resCards.length) { sZone = 'res'; resIdx = 0; }
@@ -1024,7 +630,7 @@
     function openModal() {
         var ul = $('modal-list');
         ul.innerHTML = '';
-        regions = Catalog.regions();
+        regions = activeRegions();
         modalItems = regions.map(function (code) {
             var li = document.createElement('li');
             li.className = 'modal-item' + (code === region ? ' current' : '');
@@ -1082,7 +688,6 @@
             'emisora: ' + (cur ? cur.name + ' (' + cur.id + ', ' + cur.band + ')' : '—'),
             'Hls: ' + (window.Hls ? ('sí' + (window.Hls.version ? ' v' + window.Hls.version : '')) : 'NO'),
             'audio: ' + mediaInfo($('audio-player')),
-            'video: ' + mediaInfo($('video-player')),
             '',
             'RADIO_LOG (' + log.length + '):'
         ];
@@ -1117,10 +722,55 @@
         }
     }
 
-    // ---------------------------------------------------------------- teclado del control
-    var backArmed = 0;
+    // ---------------------------------------------------------------- confirmación de salida
+    var exitIdx = 0;
+    function exitBtns() { return $('exit-modal').querySelectorAll('.exit-btn'); }
+    function exitFocus() {
+        var btns = exitBtns();
+        if (!btns.length) return;
+        if (exitIdx >= btns.length) exitIdx = btns.length - 1;
+        setFocusEl(btns[exitIdx]);
+    }
+    function openExitDialog() {
+        exitIdx = 0;   // arranca en "Cancelar"
+        $('exit-modal').classList.remove('hidden');
+        zone = 'exit';
+        refreshFocus();
+    }
+    function closeExitDialog() {
+        $('exit-modal').classList.add('hidden');
+        zone = 'side';
+        refreshFocus();
+    }
     function exitApp() {
         try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* fuera de la TV */ }
+    }
+    function exitAction() {
+        var btns = exitBtns();
+        var act = btns[exitIdx] && btns[exitIdx].getAttribute('data-act');
+        if (act === 'exit') exitApp();
+        else closeExitDialog();
+    }
+
+    // ---------------------------------------------------------------- teclado del control
+    var lastBackTs = 0;
+    // Atrás: nunca cierra la app de una; primero abre el menú y después pide confirmación.
+    function handleBack() {
+        var now = Date.now();
+        if (now - lastBackTs < 150) return;   // evita duplicado keydown + tizenhwkey
+        lastBackTs = now;
+        if (zone === 'exit') { closeExitDialog(); return; }
+        if (zone === 'np') { closeNp(); return; }
+        if (zone === 'modal') { closeModal(false); return; }
+        if (zone === 'search') {
+            if (sZone === 'res') { sZone = 'kb'; refreshFocus(); return; }
+            if (query) { query = query.slice(0, -1); renderResults(); refreshFocus(); return; }
+            openSide('search'); return;
+        }
+        if (zone === 'side') { openExitDialog(); return; }
+        if (zone === 'spot') { openSide('spot'); return; }
+        if (zone === 'rows') { openSide('rows'); return; }
+        openSide('rows');
     }
     function isPlayKey(c) { return c === KEY.PLAYPAUSE || c === KEY.PLAY || c === KEY.PAUSE; }
 
@@ -1147,107 +797,31 @@
                 if (code === KEY.PLAY && playerState === 'playing') return;
                 if (code === KEY.PAUSE && playerState !== 'playing') return;
                 player.toggle();
-                if (zone === 'tv') showOsd(3000);
             }
             return;
         }
         if (code === KEY.STOP) {
-            if (zone === 'tv' || zone === 'ytctl') closeTv();
-            else if (current()) { player.stop(); renderMini(); }
+            if (current()) { player.stop(); renderMini(); }
             return;
         }
         var back = code === KEY.BACK || code === KEY.ESC;
+        if (back) { handleBack(); return; }
 
         switch (zone) {
-            case 'tv':
-                if (back) { closeTv(); return; }
-                // Arriba/abajo ya no cambian de canal: abren el menú del reproductor (igual que OK).
-                // Si hay publicidad, enfocar "Saltar anuncio" directo.
-                if (code === KEY.UP || code === KEY.DOWN || code === KEY.CH_UP || code === KEY.CH_DOWN) {
-                    var yst = ytState() || {};
-                    openYtCtl(!!yst.ad); return;
-                }
-                if (tvStation && tvStation.youtube) {
-                    if (code === KEY.LEFT) { player.yt.seekBy(-10); showOsd(2500); return; }
-                    if (code === KEY.RIGHT) { player.yt.seekBy(10); showOsd(2500); return; }
-                    if (code === KEY.ENTER) {
-                        if (!$('tv-error').classList.contains('hidden')) { openTv(tvStation); return; }
-                        // Arrancó silenciado por la política de autoplay: OK activa el audio.
-                        if (ytMuted) {
-                            try { window.dispatchEvent(new CustomEvent('tunerix:yt-cmd', { detail: { cmd: 'unmute' } })); } catch (e2) {}
-                            ytMuted = false;
-                            showOsd(3000); return;
-                        }
-                        // OK en YouTube: intentar saltar publicidad YA (no esperar al poll).
-                        // El callback (setOnSkip) avisará si funcionó o no.
-                        var didSkip = player.yt.skipAd();
-                        if (!didSkip) {
-                            var yst = ytState() || {};
-                            openYtCtl(!!yst.ad);
-                        }
-                        return;
+            case 'exit':
+                if (code === KEY.LEFT || code === KEY.RIGHT) {
+                    var ebtns = exitBtns();
+                    if (ebtns.length) {
+                        if (code === KEY.LEFT) exitIdx = Math.max(0, exitIdx - 1);
+                        else exitIdx = Math.min(ebtns.length - 1, exitIdx + 1);
+                        refreshFocus();
                     }
-                    showOsd(3000);
                     return;
                 }
-                if (code === KEY.ENTER) {
-                    if (!$('tv-error').classList.contains('hidden')) { openTv(tvStation); return; }
-                    if (ytMuted && tvStation && tvStation.youtube) {
-                        try { window.dispatchEvent(new CustomEvent('tunerix:yt-cmd', { detail: { cmd: 'unmute' } })); } catch (e2) {}
-                        showOsd(3000); return;
-                    }
-                    openYtCtl(false);
-                    return;
-                }
-                showOsd(3000);
-                return;
-
-            case 'ytframe':
-                // En Tizen el D-pad NO navega dentro del iframe cross-origin de YouTube.
-                // Cualquier flecha (o Volver) devuelve al MENÚ (ytctl), donde sí
-                // funcionan los controles (incluye botón "Saltar anuncio" por API).
-                if (back || code === KEY.UP || code === KEY.DOWN || code === KEY.LEFT || code === KEY.RIGHT || code === KEY.CH_UP || code === KEY.CH_DOWN) {
-                    exitYtFrame(false);
-                    // Abrir el menú directamente para que el usuario tenga "Saltar anuncio" a mano
-                    if (tvMenuActive() && ytActive()) openYtCtl(false);
-                    return;
-                }
-                return;
-
-            case 'ytctl':
-                if (back) { closeYtCtl(); return; }
-                // En la TV el iframe de YouTube no recibe el D-pad: todos los controles
-                // están en este menú (Saltar anuncio, Subtítulos, Calidad, ±10s).
-                // ▲ en la fila de controles no hace nada (toast informativo).
-                if (code === KEY.UP || code === KEY.CH_UP) {
-                    if (tvMenuRow === 0) { toast('Los controles de YouTube están en este menú'); return; }
-                    tvMenuRow = 0; tvMenuFocus(); return;
-                }
-                if (code === KEY.DOWN || code === KEY.CH_DOWN) { tvMenuRow = 1; tvMenuFocus(); return; }
-                if (code === KEY.LEFT) {
-                    if (tvMenuRow === 0) {
-                        if (ytCtlBtns.length) ytCtlIdx = (ytCtlIdx - 1 + ytCtlBtns.length) % ytCtlBtns.length;
-                        ytAuto = false;
-                    } else if (tvChIdx > 0) tvChIdx--;
-                    tvMenuFocus(); return;
-                }
-                if (code === KEY.RIGHT) {
-                    if (tvMenuRow === 0) {
-                        if (ytCtlBtns.length) ytCtlIdx = (ytCtlIdx + 1) % ytCtlBtns.length;
-                        ytAuto = false;
-                    } else if (tvChIdx < tvChCards.length - 1) tvChIdx++;
-                    tvMenuFocus(); return;
-                }
-                if (code === KEY.ENTER) {
-                    if (tvMenuRow === 1) { tvChSelect(); return; }
-                    var ya = ytCtlActs[ytCtlIdx];
-                    if (ya) { ytAuto = false; ytCtlAct(ya.act); }
-                    return;
-                }
+                if (code === KEY.ENTER) { exitAction(); return; }
                 return;
 
             case 'np':
-                if (back) { closeNp(); return; }
                 if (code === KEY.UP || code === KEY.CH_UP) { npStep(-1); return; }
                 if (code === KEY.DOWN || code === KEY.CH_DOWN) { npStep(1); return; }
                 var nb = $('np-actions').children;
@@ -1262,22 +836,15 @@
                 return;
 
             case 'modal':
-                if (back) { closeModal(false); return; }
                 if (code === KEY.UP) { if (modalIdx > 0) modalIdx--; refreshFocus(); return; }
                 if (code === KEY.DOWN) { if (modalIdx < modalItems.length - 1) modalIdx++; refreshFocus(); return; }
                 if (code === KEY.ENTER) closeModal(true);
                 return;
 
             case 'side':
-                if (back) {
-                    if (section !== 'home') { sideIdx = 1; showSection('home'); return; }
-                    if (Date.now() - backArmed < 2500) { exitApp(); return; }
-                    backArmed = Date.now();
-                    toast('Pulsá Volver otra vez para salir de Tunerix');
-                    return;
-                }
                 if (code === KEY.UP) { if (sideIdx > 0) sideIdx--; refreshFocus(); return; }
                 if (code === KEY.DOWN) { if (sideIdx < SIDE.length - 1) sideIdx++; refreshFocus(); return; }
+                if (code === KEY.LEFT) { closeSide(); return; }
                 if (code === KEY.RIGHT) {
                     if (section === 'search') zone = 'search';
                     else if (rows.length) zone = prevZone === 'spot' ? 'spot' : 'rows';
@@ -1288,16 +855,11 @@
                 return;
 
             case 'search':
-                if (back) {
-                    if (sZone === 'res') { sZone = 'kb'; refreshFocus(); return; }
-                    if (query) { query = query.slice(0, -1); renderResults(); refreshFocus(); return; }
-                    zone = 'side'; refreshFocus(); return;
-                }
                 searchKey(code);
                 return;
 
             case 'spot':
-                if (back || code === KEY.LEFT && spotIdx === 0) { prevZone = 'spot'; zone = 'side'; refreshFocus(); return; }
+                if (code === KEY.LEFT && spotIdx === 0) { openSide('spot'); return; }
                 if (code === KEY.LEFT) { spotIdx--; refreshFocus(); return; }
                 if (code === KEY.RIGHT) { if (spotIdx < $('spot-actions').children.length - 1) spotIdx++; refreshFocus(); return; }
                 if (code === KEY.DOWN) { if (rows.length) { zone = 'rows'; refreshFocus(); } return; }
@@ -1312,11 +874,10 @@
 
             case 'rows':
                 var r = rows[rowIdx];
-                if (back) { prevZone = 'rows'; zone = 'side'; refreshFocus(); return; }
                 if (!r) return;
                 if (code === KEY.LEFT) {
                     if (r.col > 0) r.col--;
-                    else { prevZone = 'rows'; zone = 'side'; }
+                    else openSide('rows');
                     refreshFocus(); return;
                 }
                 if (code === KEY.RIGHT) { if (r.col < r.items.length - 1) { r.col++; refreshFocus(); } return; }
@@ -1331,32 +892,20 @@
         }
     });
 
-    // La app pasa a segundo plano (botón Home): se corta la TV; la radio sigue si el sistema lo permite
+    // La radio sigue sonando si el sistema lo permite al pasar a segundo plano
     document.addEventListener('visibilitychange', function () {
-        if (document.hidden && tvStation) closeTv();
         if (!document.hidden && window.RemoteStations) RemoteStations.refresh(applyStations, { minMinutes: 10 });
     });
 
     // Tecla física "Volver" en Tizen TV (llega como tizenhwkey, no keydown)
     document.addEventListener('tizenhwkey', function (e) {
         if (!e || e.keyName !== 'back') return;
-        if (zone === 'tv' || zone === 'ytctl') { closeTv(); return; }
-        if (zone === 'np') { closeNp(); return; }
-        if (zone === 'modal') { closeModal(false); return; }
-        if (zone === 'side') {
-            if (section !== 'home') { sideIdx = 1; showSection('home'); return; }
-            if (Date.now() - backArmed < 2500) { exitApp(); return; }
-            backArmed = Date.now();
-            toast('Pulsá Volver otra vez para salir de Tunerix');
-            return;
-        }
-        if (zone === 'rows') { prevZone = 'rows'; zone = 'side'; refreshFocus(); return; }
-        if (zone === 'spot') { prevZone = 'spot'; zone = 'side'; refreshFocus(); return; }
+        handleBack();
     });
 
     // ---------------------------------------------------------------- datos remotos
     function applyStations() {
-        regions = Catalog.regions();
+        regions = activeRegions();
         if (regions.indexOf(region) < 0) region = regions.indexOf(DEFAULT_REGION) >= 0 ? DEFAULT_REGION : regions[0];
         if (zone === 'rows' || zone === 'spot' || zone === 'side') {
             var keep = focusedStation();
@@ -1367,7 +916,7 @@
     }
 
     // ---------------------------------------------------------------- arranque
-    document.documentElement.style.setProperty('--accent', '#bb5cff');
+    setAccent(document.documentElement, '#bb5cff');
     renderSide();
     renderRows();
     renderSpot(focusedStation());
@@ -1379,7 +928,17 @@
     window.TunerixTV = {
         player: player,
         diag: toggleDiag,
-        state: function () { var f = focusedStation(); return { zone: zone, section: section, region: region, row: rowIdx, col: rows[rowIdx] ? rows[rowIdx].col : -1, focus: f && f.id, playerState: playerState, current: current() && current().id }; },
+        state: function () {
+            var f = focusedStation();
+            return {
+                zone: zone, section: section, region: region, row: rowIdx,
+                col: rows[rowIdx] ? rows[rowIdx].col : -1, focus: f && f.id,
+                sideOpen: $('side').classList.contains('open'),
+                exitOpen: !$('exit-modal').classList.contains('hidden'),
+                playerState: playerState, current: current() && current().id
+            };
+        },
+        back: handleBack,
         open: function (id) { var s = activeById(id); if (s) play(s); return !!s; },
     };
 })();

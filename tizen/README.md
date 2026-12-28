@@ -1,11 +1,18 @@
 # Tunerix para Samsung Tizen TV
 
-Versión de Tunerix para televisores Samsung, con una interfaz pensada para el
-control remoto (menú lateral, spotlight, filas de tarjetas, TV a pantalla completa
-con zapping). Reusa el motor y los datos de `../app/www`.
+Versión de Tunerix para televisores Samsung, **solo radios** (FM, AM y online), con
+una interfaz pensada para el control remoto y la estética de la app Android (fondo
+oscuro con micrófono de marca, tarjetas con acento por emisora, verde menta para el
+foco y barra flotante). El menú lateral está oculto por defecto: se abre con **◀** o
+**Atrás**, y **Atrás** con el menú abierto pide confirmación antes de salir. Reusa el
+motor y los datos de `../app/www`.
 
-📖 **Guía completa** (qué instalar, cómo crear el certificado Samsung, compilar,
-instalar, YouTube y Telefe): [`../docs/tizen-tv.md`](../docs/tizen-tv.md)
+> Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
+> operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la
+> API pública de YouTube no expone esa función.
+
+📖 **Guía completa** (qué instalar, cómo crear el certificado Samsung, compilar e
+instalar): [`../docs/tizen-tv.md`](../docs/tizen-tv.md)
 
 ## Uso rápido
 
@@ -41,9 +48,7 @@ tizen/
   tv-ui/            Interfaz para TV (reemplaza el index.html de la app móvil)
     index.html
     css/tv.css
-    js/tv-app.js      navegación con el control remoto
-    js/tv-bridge.js   puente de YouTube y de Referer para Tizen
-    js/tv-config.js   URL de la página de YouTube y del proxy de Referer
+    js/tv-app.js      navegación con el control remoto (solo radios)
   build.sh          Build + firma + instalación (macOS/Linux)
   build.ps1         Lo mismo para Windows
   bundle.ps1        Arma el contenido de build/ (lo usan build.ps1 y dev.ps1)
@@ -53,11 +58,9 @@ tizen/
   Tunerix.wgt       Paquete firmado (no se versiona)
 ```
 
-## Estado de los canales en la TV
+## Estado
 
 | Tipo | Ejemplo | Estado |
 |---|---|---|
 | Radios (FM/AM/online) | Blue, Aspen | ✅ funcionan |
-| TV HLS directo | Canal Trece | ✅ funciona |
-| TV de YouTube | TN, América, C5N… | ⏳ funcionan cuando `docs/tv/yt.html` esté publicada con GitHub Pages ([guía, paso 7](../docs/tizen-tv.md#7-canales-de-youtube-página-del-reproductor)) |
-| Telefe | Telefe | ⏳ funciona cuando esté publicado el proxy de Referer ([guía, paso 8](../docs/tizen-tv.md#8-telefe-proxy-de-referer)) |
+| Canales de TV / YouTube | TN, América, Telefe… | ❌ no se muestran en la app Tizen (ver nota arriba) |

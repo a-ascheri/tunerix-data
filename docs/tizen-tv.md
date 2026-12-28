@@ -4,6 +4,12 @@ Guía paso a paso para compilar, firmar e instalar Tunerix en un televisor Samsu
 (Tizen) desde cero. Está escrita a partir de lo que realmente funcionó con la TV de
 prueba: Samsung 2020, modelo `4300`, Tizen 5.5, en `10.0.0.199`.
 
+> **Nota (dic 2026):** la app Tizen quedó **solo para radios**. Los canales de
+> TV/YouTube se quitaron porque en la TV el control remoto no puede operar los
+> controles nativos del iframe de YouTube (incluido "Saltar anuncio") y la API
+> pública de YouTube no expone esa función. Las secciones 7 y 8 quedan como
+> referencia histórica y ya no se usan en la app.
+
 > **Resumen de lo importante**
 > - La firma **no se puede saltear**, ni siquiera en modo desarrollador.
 > - El certificado genérico de Tizen **no sirve**: la TV pide un **certificado Samsung**.
@@ -279,6 +285,9 @@ $TZ uninstall -p tunerixApp.Tunerix -s 10.0.0.199:26101
 
 ## 7. Canales de YouTube: página del reproductor
 
+> **Ya no se usa en la app actual (solo radios).** Se deja documentado como
+> referencia histórica.
+
 **Problema:** la app de la TV corre en `file://`, sin origen web. YouTube rechaza
 esos embeds con **error 153** (falta el Referer). Afecta a 11 de los 13 canales.
 
@@ -303,6 +312,9 @@ Tiene que aparecer el video de TN.
 ---
 
 ## 8. Telefe: proxy de Referer
+
+> **Ya no se usa en la app actual (solo radios).** Se deja documentado como
+> referencia histórica.
 
 **Problema:** el servidor de Telefe (Mediastream) solo entrega la playlist si el
 pedido trae `Referer: https://www.mitelefe.com/`. La TV **descarta** ese header
@@ -383,21 +395,16 @@ Si otro canal necesitara Referer, hay que agregar su host en **dos** lugares:
 
 ```
 app/www/                 Motor y datos compartidos con la APK (no se duplican)
-  js/player.js             reproductor (radio, HLS, YouTube)
-  js/tv-resolvers.js       sesiones de TV (Telefe)
-  js/youtube-player.js     YouTube
-  js/remote-stations.js    stations.json + lives.json desde GitHub
+  js/player.js             reproductor (radio, HLS)
+  js/remote-stations.js    stations.json desde GitHub (y lives.json, ya no usado en Tizen)
 tizen/
   config.xml               manifiesto (package tunerixApp, perfil tv-samsung)
-  tv-ui/index.html         interfaz para TV
+  tv-ui/index.html         interfaz para TV (solo radios)
   tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chromium 63
-  tv-ui/js/tv-app.js       navegación con el control remoto
-  tv-ui/js/tv-bridge.js    puente de YouTube y de Referer para Tizen
-  tv-ui/js/tv-config.js    URLs de la página de YouTube y del proxy
+  tv-ui/img/bg-tv.jpg      fondo estilo Android ya horneado (degradé + micrófono)
+  tv-ui/js/tv-app.js       navegación con el control remoto (solo radios)
   build.sh / build.ps1     build + firma + instalación
-docs/tv/
-  yt.html                  página del reproductor de YouTube (GitHub Pages)
-  referer-proxy-worker.js  proxy de Referer (Cloudflare Workers)
+docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 ```
 
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
@@ -411,10 +418,17 @@ más nueva, el `play()` queda en silencio en "loading" y la radio nunca arranca.
 para *pintar*, aunque el JavaScript corre rápido (3 ms por tecla). Con degradés
 radiales de pantalla completa, sombras difusas y tarjetas que se agrandan con
 animación, cada flecha tardaba hasta **1,5 s** en dibujarse. Sin esos efectos,
-el peor cuadro baja a unos **30–70 ms**. Reglas para tocar `tv.css` y `tv-app.js`:
+el peor cuadro baja a unos **30–70 ms**. La estética Android se mantiene con un
+fondo estático ya horneado (`tv-ui/img/bg-tv.jpg`) en lugar de recalcular
+degradés, y con foco por borde/color en vez de sombras o escalas animadas.
+Reglas para tocar `tv.css` y `tv-app.js`:
 
-- Nada de `radial-gradient` grandes, `box-shadow` con blur ni `text-shadow`.
+- Nada de `radial-gradient` grandes, `box-shadow` con blur ni `text-shadow`
+  (salvo el `.np-bg` de la pantalla "Sonando ahora", que es estática).
 - Nada de `transform: scale()` animado en las tarjetas; el foco es un borde.
+- Las tarjetas usan borde verde menta y línea de acento, sin sombras difusas.
+- El menú lateral se muestra/oculta sin animar (display none/block) y el fondo
+  es una imagen fija, para no repintar toda la pantalla al abrirlo.
 - Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
 - No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
 - Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
@@ -427,11 +441,10 @@ el peor cuadro baja a unos **30–70 ms**. Reglas para tocar `tv.css` y `tv-app.
 | Pantalla | Tecla | Acción |
 |---|---|---|
 | Navegación | ◀ ▶ ▲ ▼ / OK | Moverse / abrir |
-| Navegación | Volver | Menú lateral (dos veces seguidas en Inicio: salir) |
-| TV en vivo | ▲ ▼ o CH+ CH− | Canal anterior / siguiente |
-| TV en vivo | ◀ ▶ | Lista de canales |
-| TV en vivo | OK | Pausa |
-| TV en vivo | Volver | Salir del canal |
+| Navegación | Volver | Abre el menú lateral (oculto por defecto) |
+| Menú lateral | Volver | Pide confirmación para salir (Cancelar / Salir) |
+| Menú lateral | ◀ | Cierra el menú y vuelve a donde estabas |
+| Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto) o Salir |
 | Radio | ▲ ▼ | Radio anterior / siguiente |
 | Radio | Volver | Seguir navegando (sigue sonando) |
 | Cualquiera | ⏯ Play/Pausa | Pausar / reanudar |

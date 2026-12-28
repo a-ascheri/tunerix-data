@@ -22,7 +22,8 @@ cp -R "$HERE/tv-ui/." "$OUT/"
 cp "$HERE/config.xml" "$HERE/icon.png" "$OUT/"
 # Estilos/scripts de la UI móvil que la TV no usa
 rm -f "$OUT"/css/base.css "$OUT"/css/cards.css "$OUT"/css/player.css "$OUT"/css/motion.css "$OUT"/css/splash.css \
-      "$OUT"/js/main.js "$OUT"/js/ui.js "$OUT"/js/tv-panel.js "$OUT"/js/splash.js
+      "$OUT"/js/main.js "$OUT"/js/ui.js "$OUT"/js/tv-panel.js "$OUT"/js/splash.js \
+      "$OUT"/js/tv-resolvers.js "$OUT"/js/youtube-player.js
 
 rm -f "$HERE"/*.wgt
 "$TZ" package -t wgt -s "$PROFILE" -o "$HERE" -- "$OUT"
