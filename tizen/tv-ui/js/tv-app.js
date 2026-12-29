@@ -63,14 +63,14 @@
             emptyFav: 'Todavía no tenés favoritas. Elegí una radio y marcá ★ Favorita.',
             emptyRecent: 'Todavía no escuchaste ninguna radio. Elegí una y empezá a escuchar.',
             emptyNone: 'No hay emisoras para {region} en esta sección. Probá otro país desde el menú.',
-            spotNow: 'Sonando ahora', spotListen: 'Escuchar', spotFavAdd: 'Agregar a favoritas',
+            spotNow: 'Sonando ahora', spotLive: 'En vivo', spotListen: 'Escuchar', spotFavAdd: 'Agregar a favoritas',
             spotFavOn: 'En favoritas', spotDesc: 'Escuchá {name} en vivo mientras seguís navegando.',
             spotIdleDesc: 'Radios en vivo.',
             statusPlaying: 'En vivo', statusLoading: 'Conectando…', statusPaused: 'En pausa',
             statusError: 'Sin señal', statusIdle: 'Listo',
             npPause: 'Pausar', npResume: 'Reanudar', npFav: 'Favorita', npFavOn: 'En favoritas',
-            npBack: 'Seguir navegando', npGenreLive: '{genre} en vivo', npLive: 'En vivo',
-            npError: 'La radio no responde ahora. Probá con ▲ ▼ otra emisora.',
+            npGenreLive: '{genre} en vivo', npLive: 'En vivo',
+            npError: 'La radio no responde ahora. Elegí otra emisora de la lista.',
             modalRegionTitle: 'Elegí el país', modalLangTitle: 'Elegí el idioma',
             exitTitle: '¿Querés salir de Tunerix?',
             exitText: 'La radio se detendrá y volverás al inicio de la TV.',
@@ -79,7 +79,6 @@
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
             searchHint: 'Escribí el nombre de una radio', searchFor: 'Resultados para "{q}"',
             searchNone: 'No encontramos nada con "{q}"',
-            hintPick: 'Elegir', hintOther: 'Otra radio', hintOk: 'Confirmar', hintBack: 'Seguir navegando',
             kbSpace: 'Espacio', kbDel: '⌫ Borrar'
         },
         en: {
@@ -93,14 +92,14 @@
             emptyFav: 'You have no favorites yet. Pick a station and mark ★ Favorite.',
             emptyRecent: 'You have not listened to any station yet. Pick one and start listening.',
             emptyNone: 'No stations for {region} in this section. Try another country from the menu.',
-            spotNow: 'Now playing', spotListen: 'Listen', spotFavAdd: 'Add to favorites',
+            spotNow: 'Now playing', spotLive: 'Live', spotListen: 'Listen', spotFavAdd: 'Add to favorites',
             spotFavOn: 'In favorites', spotDesc: 'Listen to {name} live while you keep browsing.',
             spotIdleDesc: 'Live radio.',
             statusPlaying: 'Live', statusLoading: 'Connecting…', statusPaused: 'Paused',
             statusError: 'No signal', statusIdle: 'Ready',
             npPause: 'Pause', npResume: 'Resume', npFav: 'Favorite', npFavOn: 'In favorites',
-            npBack: 'Keep browsing', npGenreLive: '{genre} live', npLive: 'Live',
-            npError: 'The station is not responding right now. Try ▲ ▼ for another station.',
+            npGenreLive: '{genre} live', npLive: 'Live',
+            npError: 'The station is not responding right now. Choose another station from the list.',
             modalRegionTitle: 'Choose country', modalLangTitle: 'Choose language',
             exitTitle: 'Leave Tunerix?',
             exitText: 'Playback will stop and you will return to the TV home screen.',
@@ -109,7 +108,6 @@
             toastRegion: 'Country: {name}', toastLang: 'Language: {name}',
             searchHint: 'Type the name of a station', searchFor: 'Results for "{q}"',
             searchNone: 'Nothing found for "{q}"',
-            hintPick: 'Select', hintOther: 'Another station', hintOk: 'Confirm', hintBack: 'Keep browsing',
             kbSpace: 'Space', kbDel: '⌫ Delete'
         },
         pt: {
@@ -123,14 +121,14 @@
             emptyFav: 'Você ainda não tem favoritas. Escolha uma rádio e marque ★ Favorita.',
             emptyRecent: 'Você ainda não ouviu nenhuma rádio. Escolha uma e comece a ouvir.',
             emptyNone: 'Não há rádios para {region} nesta seção. Tente outro país no menu.',
-            spotNow: 'Tocando agora', spotListen: 'Ouvir', spotFavAdd: 'Adicionar às favoritas',
+            spotNow: 'Tocando agora', spotLive: 'Ao vivo', spotListen: 'Ouvir', spotFavAdd: 'Adicionar às favoritas',
             spotFavOn: 'Nas favoritas', spotDesc: 'Ouça {name} ao vivo enquanto continua navegando.',
             spotIdleDesc: 'Rádios ao vivo.',
             statusPlaying: 'Ao vivo', statusLoading: 'Conectando…', statusPaused: 'Pausado',
             statusError: 'Sem sinal', statusIdle: 'Pronto',
             npPause: 'Pausar', npResume: 'Retomar', npFav: 'Favorita', npFavOn: 'Nas favoritas',
-            npBack: 'Continuar navegando', npGenreLive: '{genre} ao vivo', npLive: 'Ao vivo',
-            npError: 'A rádio não responde agora. Tente ▲ ▼ outra rádio.',
+            npGenreLive: '{genre} ao vivo', npLive: 'Ao vivo',
+            npError: 'A rádio não responde agora. Escolha outra emissora da lista.',
             modalRegionTitle: 'Escolher país', modalLangTitle: 'Escolher idioma',
             exitTitle: 'Sair do Tunerix?',
             exitText: 'A reprodução será interrompida e você voltará à tela inicial da TV.',
@@ -139,7 +137,6 @@
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
             searchHint: 'Digite o nome de uma rádio', searchFor: 'Resultados para "{q}"',
             searchNone: 'Nada encontrado para "{q}"',
-            hintPick: 'Escolher', hintOther: 'Outra rádio', hintOk: 'Confirmar', hintBack: 'Continuar navegando',
             kbSpace: 'Espaço', kbDel: '⌫ Apagar'
         },
         de: {
@@ -153,14 +150,14 @@
             emptyFav: 'Du hast noch keine Favoriten. Wähle einen Sender und markiere ★ Favorit.',
             emptyRecent: 'Du hast noch keinen Sender gehört. Wähle einen aus und starte.',
             emptyNone: 'Keine Sender für {region} in diesem Bereich. Wähle ein anderes Land im Menü.',
-            spotNow: 'Läuft jetzt', spotListen: 'Anhören', spotFavAdd: 'Zu Favoriten hinzufügen',
+            spotNow: 'Läuft jetzt', spotLive: 'Live', spotListen: 'Anhören', spotFavAdd: 'Zu Favoriten hinzufügen',
             spotFavOn: 'In Favoriten', spotDesc: 'Höre {name} live, während du weiter stöberst.',
             spotIdleDesc: 'Live-Radio.',
             statusPlaying: 'Live', statusLoading: 'Verbinde…', statusPaused: 'Pausiert',
             statusError: 'Kein Signal', statusIdle: 'Bereit',
             npPause: 'Pause', npResume: 'Fortsetzen', npFav: 'Favorit', npFavOn: 'In Favoriten',
-            npBack: 'Weiter stöbern', npGenreLive: '{genre} live', npLive: 'Live',
-            npError: 'Der Sender antwortet gerade nicht. Versuche ▲ ▼ für einen anderen Sender.',
+            npGenreLive: '{genre} live', npLive: 'Live',
+            npError: 'Der Sender antwortet gerade nicht. Wähle einen anderen Sender aus der Liste.',
             modalRegionTitle: 'Land wählen', modalLangTitle: 'Sprache wählen',
             exitTitle: 'Tunerix verlassen?',
             exitText: 'Die Wiedergabe wird gestoppt und du kehrst zum TV-Startbildschirm zurück.',
@@ -169,7 +166,6 @@
             toastRegion: 'Land: {name}', toastLang: 'Sprache: {name}',
             searchHint: 'Namen eines Senders eingeben', searchFor: 'Ergebnisse für "{q}"',
             searchNone: 'Nichts gefunden für "{q}"',
-            hintPick: 'Auswählen', hintOther: 'Anderer Sender', hintOk: 'Bestätigen', hintBack: 'Weiter stöbern',
             kbSpace: 'Leertaste', kbDel: '⌫ Löschen'
         },
         ru: {
@@ -183,14 +179,14 @@
             emptyFav: 'В избранном пока ничего нет. Выберите радио и нажмите ★.',
             emptyRecent: 'Вы ещё не слушали радио. Выберите станцию и начните слушать.',
             emptyNone: 'Нет радио для {region} в этом разделе. Попробуйте другую страну в меню.',
-            spotNow: 'Сейчас играет', spotListen: 'Слушать', spotFavAdd: 'Добавить в избранное',
+            spotNow: 'Сейчас играет', spotLive: 'В эфире', spotListen: 'Слушать', spotFavAdd: 'Добавить в избранное',
             spotFavOn: 'В избранном', spotDesc: 'Слушайте {name} в эфире, продолжая просматривать.',
             spotIdleDesc: 'Радио в эфире.',
             statusPlaying: 'В эфире', statusLoading: 'Подключение…', statusPaused: 'Пауза',
             statusError: 'Нет сигнала', statusIdle: 'Готово',
             npPause: 'Пауза', npResume: 'Продолжить', npFav: 'В избранное', npFavOn: 'В избранном',
-            npBack: 'Продолжить просмотр', npGenreLive: '{genre} в эфире', npLive: 'В эфире',
-            npError: 'Радио сейчас не отвечает. Попробуйте ▲ ▼ другое радио.',
+            npGenreLive: '{genre} в эфире', npLive: 'В эфире',
+            npError: 'Радио сейчас не отвечает. Выберите другое радио из списка.',
             modalRegionTitle: 'Выбрать страну', modalLangTitle: 'Выбрать язык',
             exitTitle: 'Выйти из Tunerix?',
             exitText: 'Воспроизведение остановится, и вы вернётесь на главный экран ТВ.',
@@ -199,7 +195,6 @@
             toastRegion: 'Страна: {name}', toastLang: 'Язык: {name}',
             searchHint: 'Введите название радио', searchFor: 'Результаты для "{q}"',
             searchNone: 'Ничего не найдено по "{q}"',
-            hintPick: 'Выбрать', hintOther: 'Другое радио', hintOk: 'Подтвердить', hintBack: 'Продолжить просмотр',
             kbSpace: 'Пробел', kbDel: '⌫ Стереть'
         },
         zh: {
@@ -213,14 +208,14 @@
             emptyFav: '你还没有收藏。选择电台并标记 ★ 收藏。',
             emptyRecent: '你还没有听过任何电台。选择一个开始收听。',
             emptyNone: '{region} 此分类下没有电台。请在菜单中选择其他国家。',
-            spotNow: '正在播放', spotListen: '收听', spotFavAdd: '添加到收藏',
+            spotNow: '正在播放', spotLive: '直播', spotListen: '收听', spotFavAdd: '添加到收藏',
             spotFavOn: '已收藏', spotDesc: '在继续浏览时收听 {name} 直播。',
             spotIdleDesc: '直播电台。',
             statusPlaying: '直播', statusLoading: '连接中…', statusPaused: '已暂停',
             statusError: '无信号', statusIdle: '就绪',
             npPause: '暂停', npResume: '继续', npFav: '收藏', npFavOn: '已收藏',
-            npBack: '继续浏览', npGenreLive: '{genre} 直播', npLive: '直播',
-            npError: '电台暂时没有响应。试试 ▲ ▼ 其他电台。',
+            npGenreLive: '{genre} 直播', npLive: '直播',
+            npError: '电台暂时没有响应。请从列表中选择其他电台。',
             modalRegionTitle: '选择国家', modalLangTitle: '选择语言',
             exitTitle: '退出 Tunerix？',
             exitText: '播放将停止，您将返回电视主屏幕。',
@@ -229,7 +224,6 @@
             toastRegion: '国家：{name}', toastLang: '语言：{name}',
             searchHint: '输入电台名称', searchFor: '“{q}”的搜索结果',
             searchNone: '未找到与“{q}”匹配的内容',
-            hintPick: '选择', hintOther: '其他电台', hintOk: '确认', hintBack: '继续浏览',
             kbSpace: '空格', kbDel: '⌫ 删除'
         }
     };
@@ -353,7 +347,7 @@
     // ---------------------------------------------------------------- reproductor
     var playerState = 'idle';
     var lastTrack = null;
-    var npList = [];              // radios para ▲▼ en "Sonando ahora"
+    var npList = [];              // radios que se muestran como tarjetas en "Sonando ahora"
 
     var player = createPlayer($('audio-player'), onState, onTrack);
     var current = function () { return player.current; };
@@ -547,7 +541,8 @@
             return;
         }
         var isCur = current() && current().id === s.id;
-        $('spot-kicker').textContent = isCur && playerState !== 'idle' ? tr('spotNow') : bandLabel(s);
+        // Etiqueta roja del spotlight: siempre "En vivo" (efecto sala de radio en emisión).
+        $('spot-kicker').textContent = tr('spotLive');
         $('spot-title').textContent = s.name;
         var meta = [];
         if (s.freq) meta.push(esc(s.freq));
@@ -615,9 +610,15 @@
         } else if (zone === 'search') {
             searchFocus();
         } else if (zone === 'np') {
-            var nb = $('np-actions').children;
-            if (npIdx >= nb.length) npIdx = nb.length - 1;
-            setFocusEl(nb[npIdx]);
+            if (npArea === 'cards' && npCards.length) {
+                if (npCardIdx >= npCards.length) npCardIdx = npCards.length - 1;
+                layoutNpCards();
+                setFocusEl(npCards[npCardIdx]);
+            } else {
+                var nb = $('np-actions').children;
+                if (npIdx >= nb.length) npIdx = nb.length - 1;
+                setFocusEl(nb[npIdx]);
+            }
         } else if (zone === 'modal') {
             modalFocus();
         } else if (zone === 'exit') {
@@ -687,13 +688,16 @@
     }
 
     // ---------------------------------------------------------------- reproducir
+    function npListFor(s, list) {
+        var arr = (list || []).filter(function (x) { return !isTv(x); });
+        if (arr.indexOf(s) < 0) arr = Catalog.byBand(s.band, Catalog.regionOf(s)).filter(function (x) { return !isTv(x); });
+        return arr.length ? arr : [s];
+    }
     function play(s, list) {
         if (!s || isTv(s)) return;
         addRecent(s);
         setLast(s);
-        var listArr = (list || []).filter(function (x) { return !isTv(x); });
-        if (listArr.indexOf(s) < 0) listArr = Catalog.byBand(s.band, Catalog.regionOf(s));
-        npList = listArr.length ? listArr : [s];
+        npList = npListFor(s, list);
         if (!(current() && current().id === s.id && (playerState === 'playing' || playerState === 'loading'))) {
             lastTrack = null;
             player.play(s);
@@ -758,7 +762,10 @@
     // ---------------------------------------------------------------- "Sonando ahora"
     var npIdx = 0;
     var npStation = null;
-    function openNp(s) {
+    var npArea = 'actions';       // actions | cards
+    var npCardIdx = 0;
+    var npCards = [];
+    function openNp(s, keepNav) {
         npStation = s;
         $('np').classList.remove('hidden');
         setAccent($('np'), s.accent);
@@ -767,10 +774,16 @@
         paintLogo(logo, s);
         $('np-name').textContent = s.name;
         $('np-meta').textContent = [s.freq, genreLabel(s.genre), regionName(Catalog.regionOf(s))].filter(Boolean).join('  ·  ');
+        if (!keepNav) {
+            npArea = 'actions';
+            npIdx = 0;
+            npCardIdx = Math.max(0, npList.indexOf(s));
+        }
+        renderNpPicker();
         renderNpActions();
         renderNpStatus();
         renderNpTrack();
-        zone = 'np'; npIdx = 0;
+        zone = 'np';
         renderMini();
         refreshFocus();
     }
@@ -780,8 +793,7 @@
         var on = playerState === 'playing' || playerState === 'loading';
         a.innerHTML =
             '<div class="btn" data-act="toggle" data-mode="' + (on ? 'pause' : 'play') + '"><svg viewBox="0 0 24 24">' + (on ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>') + '</svg>' + (on ? tr('npPause') : tr('npResume')) + '</div>' +
-            '<div class="btn' + (favorites.has(s.id) ? ' on' : '') + '" data-act="fav"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"' + (favorites.has(s.id) ? '' : ' fill="none" stroke="currentColor" stroke-width="2"') + '/></svg>' + (favorites.has(s.id) ? tr('npFavOn') : tr('npFav')) + '</div>' +
-            '<div class="btn" data-act="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>' + tr('npBack') + '</div>';
+            '<div class="btn' + (favorites.has(s.id) ? ' on' : '') + '" data-act="fav"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"' + (favorites.has(s.id) ? '' : ' fill="none" stroke="currentColor" stroke-width="2"') + '/></svg>' + (favorites.has(s.id) ? tr('npFavOn') : tr('npFav')) + '</div>';
         if (zone === 'np') refreshFocus();
     }
     function renderNpStatus() {
@@ -803,6 +815,30 @@
         if (lastTrack && lastTrack.title) t.innerHTML = esc(lastTrack.title) + (lastTrack.artist ? '<small>' + esc(lastTrack.artist) + '</small>' : '');
         else t.innerHTML = '<small>' + esc(npStation && npStation.genre ? tr('npGenreLive', { genre: genreLabel(npStation.genre) }) : tr('npLive')) + '</small>';
     }
+    function renderNpPicker() {
+        var track = $('np-picker-track');
+        track.innerHTML = '';
+        npCards = [];
+        npList.forEach(function (s) {
+            var c = cardEl(s);
+            npCards.push(c);
+            track.appendChild(c);
+        });
+        if (npCardIdx >= npCards.length) npCardIdx = Math.max(0, npCards.length - 1);
+        layoutNpCards();
+        markPlaying();
+    }
+    function layoutNpCards() {
+        var track = $('np-picker-track');
+        if (!track) return;
+        var viewport = $('np-picker-viewport');
+        var vw = viewport ? viewport.clientWidth : 0;
+        var total = npCards.length ? npCards.length * (CARD_W + CARD_GAP) - CARD_GAP : 0;
+        var x = npCardIdx * (CARD_W + CARD_GAP);
+        var maxX = vw ? Math.max(0, total - vw) : x;
+        if (x > maxX) x = maxX;
+        track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
+    }
     function closeNp() {
         $('np').classList.add('hidden');
         heroLast = false;
@@ -812,15 +848,21 @@
         if (spotStation) renderSpot(spotStation);
         refreshFocus();
     }
-    function npStep(d) {
-        if (!npList.length || !npStation) return;
-        var i = npList.indexOf(npStation);
-        var next = npList[(i + d + npList.length) % npList.length];
+    function npPlayAt(i) {
+        if (i < 0 || i >= npList.length) return;
+        var next = npList[i];
+        if (!next || isTv(next)) return;
+        npCardIdx = i;
+        // Si ya es la radio actual, Enter reanuda si está en pausa/error; si suena, no reinicia.
+        if (current() && current().id === next.id) {
+            if (playerState !== 'playing' && playerState !== 'loading') player.toggle();
+            return;
+        }
         lastTrack = null;
         addRecent(next);
         setLast(next);
         player.play(next);
-        openNp(next);
+        openNp(next, true);
     }
 
     // ---------------------------------------------------------------- búsqueda
@@ -990,6 +1032,7 @@
         if (npStation && !$('np').classList.contains('hidden')) {
             $('np-name').textContent = npStation.name;
             $('np-meta').textContent = [npStation.freq, genreLabel(npStation.genre), regionName(Catalog.regionOf(npStation))].filter(Boolean).join('  ·  ');
+            renderNpPicker();
             renderNpActions();
             renderNpStatus();
             renderNpTrack();
@@ -1004,13 +1047,6 @@
         var modalTitle = $('modal-title');
         if (modalTitle && !$('modal').classList.contains('hidden')) {
             modalTitle.textContent = tr(modalType === 'lang' ? 'modalLangTitle' : 'modalRegionTitle');
-        }
-        var hints = $('np-hints');
-        if (hints) {
-            hints.innerHTML = '<span><kbd>◀ ▶</kbd> ' + esc(tr('hintPick')) + '</span>' +
-                '<span><kbd>▲ ▼</kbd> ' + esc(tr('hintOther')) + '</span>' +
-                '<span><kbd>OK</kbd> ' + esc(tr('hintOk')) + '</span>' +
-                '<span><kbd>Volver</kbd> ' + esc(tr('hintBack')) + '</span>';
         }
     }
 
@@ -1175,16 +1211,21 @@
                 return;
 
             case 'np':
-                if (code === KEY.UP || code === KEY.CH_UP) { npStep(-1); return; }
-                if (code === KEY.DOWN || code === KEY.CH_DOWN) { npStep(1); return; }
+                if (npArea === 'cards') {
+                    if (code === KEY.LEFT) { if (npCardIdx > 0) { npCardIdx--; refreshFocus(); } return; }
+                    if (code === KEY.RIGHT) { if (npCardIdx < npCards.length - 1) { npCardIdx++; refreshFocus(); } return; }
+                    if (code === KEY.UP) { npArea = 'actions'; refreshFocus(); return; }
+                    if (code === KEY.ENTER) { npPlayAt(npCardIdx); return; }
+                    return;
+                }
                 var nb = $('np-actions').children;
-                if (code === KEY.LEFT) { if (npIdx > 0) npIdx--; refreshFocus(); return; }
-                if (code === KEY.RIGHT) { if (npIdx < nb.length - 1) npIdx++; refreshFocus(); return; }
+                if (code === KEY.LEFT) { if (npIdx > 0) { npIdx--; refreshFocus(); } return; }
+                if (code === KEY.RIGHT) { if (npIdx < nb.length - 1) { npIdx++; refreshFocus(); } return; }
+                if (code === KEY.DOWN) { if (npCards.length) { npArea = 'cards'; refreshFocus(); } return; }
                 if (code === KEY.ENTER) {
                     var act = nb[npIdx] && nb[npIdx].getAttribute('data-act');
                     if (act === 'toggle') { player.toggle(); }
                     else if (act === 'fav') { toggleFav(npStation); renderNpActions(); }
-                    else if (act === 'back') closeNp();
                 }
                 return;
 
@@ -1230,7 +1271,7 @@
                     var btn = $('spot-actions').children[spotIdx];
                     var a = btn && btn.getAttribute('data-act');
                     if (a === 'play') play(spotStation, listOfFocusedRow());
-                    else if (a === 'open') { npList = listOfFocusedRow() || [spotStation]; openNp(spotStation); }
+                    else if (a === 'open') { npList = npListFor(spotStation, listOfFocusedRow()); openNp(spotStation); }
                     else if (a === 'fav') { toggleFav(spotStation); renderSpot(spotStation); refreshFocus(); }
                 }
                 return;
@@ -1331,6 +1372,9 @@
                 exitOpen: !$('exit-modal').classList.contains('hidden'),
                 modalOpen: !$('modal').classList.contains('hidden'),
                 lang: (window.I18N && I18N.lang) || 'es',
+                npArea: zone === 'np' ? npArea : null,
+                npCard: zone === 'np' ? npCardIdx : -1,
+                npCards: zone === 'np' ? npCards.length : 0,
                 playerState: playerState, current: current() && current().id
             };
         },

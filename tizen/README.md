@@ -18,7 +18,11 @@ un país nuevo, la navegación vuelve a la sección **Todas** de ese país. El m
 lateral tiene el micrófono de marca con **SINTONIZATE** y, cuando el motor no
 soporta desenfoque (Tizen 5.0 / Chromium 63), usa un fondo gris sólido sin atenuar
 el resto de la pantalla. Los modales se ajustan al alto de su contenido (con
-tope de pantalla y lista desplazable) y el cuadro de salida es sólido.
+tope de pantalla y lista desplazable) y el cuadro de salida es sólido. En
+**Sonando ahora** las radios del contexto se eligen con tarjetas debajo de la
+información y los botones (◀ ▶ / OK; ▼ baja y ▲ sube), sin cambiar de radio con
+▲ ▼ ni leyendas al pie; **Volver** sigue cerrando la pantalla para navegar con
+el mini reproductor. La etiqueta roja del spotlight dice siempre **EN VIVO**.
 
 > Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
 > operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la

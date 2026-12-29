@@ -424,7 +424,13 @@ País e Idioma toman el alto de su contenido hasta un máximo de 920 px (el alto
 del selector de países); si hay más opciones, la lista se desplaza y se recorta
 en su propia zona (nunca se monta sobre el título). El cuadro de confirmación de
 salida es **sólido** (`#1b1b23`), sin opacidad/blur propio, para que se vea bien
-en la TV aunque no soporte vidrio.
+en la TV aunque no soporte vidrio. En **Sonando ahora** se muestran los botones
+Pausar/Reanudar y Favorita y, debajo, las tarjetas de las radios del mismo
+contexto (la fila, sección o búsqueda desde la que se eligió la emisora). Las
+radios se cambian con ◀ ▶ y OK sobre esas tarjetas; ▲ ▼ ya no cambian de canal
+(▼ baja a las tarjetas y ▲ vuelve a los botones) y no hay leyendas al pie. La
+etiqueta roja del spotlight dice siempre **EN VIVO** (sala de radio en emisión),
+sin importar la banda, el foco ni el estado del reproductor.
 
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
 Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
@@ -489,7 +495,10 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 | Sección vacía (favoritas) | ▶ | Vuelve a la sección vacía |
 | País / Idioma | ▲ ▼ / OK | Elegir y confirmar: al elegir país va a Todas de ese país (Volver cancela) |
 | Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto) o Salir |
-| Radio | ▲ ▼ | Radio anterior / siguiente |
+| Radio (botones) | ◀ ▶ / OK | Pausar / Reanudar o Favorita |
+| Radio (botones) | ▼ | Bajar a las tarjetas de radios |
+| Radio (tarjetas) | ◀ ▶ / OK | Moverse entre tarjetas / reproducir la elegida |
+| Radio (tarjetas) | ▲ | Volver a los botones |
 | Radio | Volver | Seguir navegando (sigue sonando) |
 | Cualquiera | ⏯ Play/Pausa | Pausar / reanudar |
 | Cualquiera | INFO | Abrir / cerrar el panel de diagnóstico |
