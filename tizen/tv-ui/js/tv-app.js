@@ -79,7 +79,7 @@
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
             searchHint: 'Ingresá nombre o género', searchFor: 'Resultados para "{q}"',
             searchNone: 'No encontramos nada con "{q}"',
-            kbSpace: 'Espacio', kbDel: '⌫ Borrar'
+            kbSpace: 'Espacio', kbDel: 'Borrar'
         },
         en: {
             navSearch: 'Search', navHome: 'Home', navAll: 'All', navFm: 'FM stations', navAm: 'AM stations',
@@ -108,7 +108,7 @@
             toastRegion: 'Country: {name}', toastLang: 'Language: {name}',
             searchHint: 'Enter name or genre', searchFor: 'Results for "{q}"',
             searchNone: 'Nothing found for "{q}"',
-            kbSpace: 'Space', kbDel: '⌫ Delete'
+            kbSpace: 'Space', kbDel: 'Delete'
         },
         pt: {
             navSearch: 'Buscar', navHome: 'Início', navAll: 'Todas', navFm: 'Rádios FM', navAm: 'Rádios AM',
@@ -137,7 +137,7 @@
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
             searchHint: 'Digite nome ou gênero', searchFor: 'Resultados para "{q}"',
             searchNone: 'Nada encontrado para "{q}"',
-            kbSpace: 'Espaço', kbDel: '⌫ Apagar'
+            kbSpace: 'Espaço', kbDel: 'Apagar'
         },
         de: {
             navSearch: 'Suche', navHome: 'Start', navAll: 'Alle', navFm: 'FM-Sender', navAm: 'AM-Sender',
@@ -166,7 +166,7 @@
             toastRegion: 'Land: {name}', toastLang: 'Sprache: {name}',
             searchHint: 'Name oder Genre eingeben', searchFor: 'Ergebnisse für "{q}"',
             searchNone: 'Nichts gefunden für "{q}"',
-            kbSpace: 'Leertaste', kbDel: '⌫ Löschen'
+            kbSpace: 'Leertaste', kbDel: 'Löschen'
         },
         ru: {
             navSearch: 'Поиск', navHome: 'Главная', navAll: 'Все', navFm: 'FM-радио', navAm: 'AM-радио',
@@ -195,7 +195,7 @@
             toastRegion: 'Страна: {name}', toastLang: 'Язык: {name}',
             searchHint: 'Введите название или жанр', searchFor: 'Результаты для "{q}"',
             searchNone: 'Ничего не найдено по "{q}"',
-            kbSpace: 'Пробел', kbDel: '⌫ Стереть'
+            kbSpace: 'Пробел', kbDel: 'Стереть'
         },
         zh: {
             navSearch: '搜索', navHome: '首页', navAll: '全部', navFm: 'FM 电台', navAm: 'AM 电台',
@@ -224,7 +224,7 @@
             toastRegion: '国家：{name}', toastLang: '语言：{name}',
             searchHint: '输入名称或类型', searchFor: '“{q}”的搜索结果',
             searchNone: '未找到与“{q}”匹配的内容',
-            kbSpace: '空格', kbDel: '⌫ 删除'
+            kbSpace: '空格', kbDel: '删除'
         }
     };
     function langCode() {
@@ -830,13 +830,18 @@
         layoutNpCards();
         markPlaying();
     }
+    // Selector de "Sonando ahora": 5 tarjetas de 300 px + 4 separaciones de
+    // 30 px = 1620 px, exactamente el ancho entre los márgenes de 150 px.
+    // Se desplaza de a una tarjeta (330 px) como las filas de Inicio y se frena
+    // al final para que las últimas 5 queden completas contra el margen derecho.
+    var NP_CARD_W = 300, NP_CARD_GAP = 30;
     function layoutNpCards() {
         var track = $('np-picker-track');
         if (!track) return;
         var viewport = $('np-picker-viewport');
         var vw = viewport ? viewport.clientWidth : 0;
-        var total = npCards.length ? npCards.length * (CARD_W + CARD_GAP) - CARD_GAP : 0;
-        var x = npCardIdx * (CARD_W + CARD_GAP);
+        var total = npCards.length ? npCards.length * (NP_CARD_W + NP_CARD_GAP) - NP_CARD_GAP : 0;
+        var x = npCardIdx * (NP_CARD_W + NP_CARD_GAP);
         var maxX = vw ? Math.max(0, total - vw) : x;
         if (x > maxX) x = maxX;
         track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
@@ -869,10 +874,13 @@
 
     // ---------------------------------------------------------------- búsqueda
     var KB = [];
+    var KB_ICONS = {
+        del: '<path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M12.5 10l5 5M17.5 10l-5 5"/>'
+    };
     (function () {
         var chars = 'abcdefghijklmnopqrstuvwxyz1234567890'.split('');
         for (var i = 0; i < chars.length; i += 6) KB.push(chars.slice(i, i + 6).map(function (c) { return { k: c, label: c }; }));
-        KB.push([{ k: ' ', key: 'kbSpace', wide: true }, { k: '\b', key: 'kbDel', wide: true }]);
+        KB.push([{ k: ' ', key: 'kbSpace', wide: true }, { k: '\b', key: 'kbDel', wide: true, icon: 'del' }]);
     })();
     var query = '', sZone = 'kb', kbR = 0, kbC = 0, resIdx = 0, resItems = [], resCards = [];
     function renderSearch() {
@@ -882,8 +890,12 @@
         KB.forEach(function (row) {
             row.forEach(function (key) {
                 var d = document.createElement('div');
-                d.className = 'key' + (key.wide ? ' wide' : '');
-                d.textContent = key.key ? tr(key.key) : key.label;
+                d.className = 'key' + (key.wide ? ' wide' : '') + (key.icon ? ' key-icon' : '');
+                if (key.icon) {
+                    d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + KB_ICONS[key.icon] + '</svg><span>' + esc(tr(key.key)) + '</span>';
+                } else {
+                    d.textContent = key.key ? tr(key.key) : key.label;
+                }
                 key.el = d;
                 kb.appendChild(d);
             });
@@ -1153,7 +1165,9 @@
     // ---------------------------------------------------------------- teclado del control
     var lastBackTs = 0;
     var leftEdgeLock = false;   // frena el ◀ mantenido en la primera radio antes de abrir el menú
-    // Atrás: nunca cierra la app de una; primero abre el menú y después pide confirmación.
+    // Atrás: desde cualquier sección abre el menú. Con el menú abierto, en
+    // Buscar un segundo Atrás vuelve a Inicio; en el resto pide confirmación
+    // para salir. En "Sonando ahora" primero cierra esa pantalla.
     function handleBack() {
         var now = Date.now();
         if (now - lastBackTs < 150) return;   // evita duplicado keydown + tizenhwkey
@@ -1161,12 +1175,12 @@
         if (zone === 'exit') { closeExitDialog(); return; }
         if (zone === 'np') { closeNp(); return; }
         if (zone === 'modal') { closeModal(false); return; }
-        if (zone === 'search') {
-            if (sZone === 'res') { sZone = 'kb'; refreshFocus(); return; }
-            if (query) { query = query.slice(0, -1); renderResults(); refreshFocus(); return; }
-            openSide('search'); return;
+        if (zone === 'search') { openSide('search'); return; }
+        if (zone === 'side') {
+            if (section === 'search') showSection('home');
+            else openExitDialog();
+            return;
         }
-        if (zone === 'side') { openExitDialog(); return; }
         if (zone === 'spot') { openSide('spot'); return; }
         if (zone === 'rows') { openSide('rows'); return; }
         if (zone === 'empty') { openSide('empty'); return; }

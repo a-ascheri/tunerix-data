@@ -418,11 +418,11 @@ y, debajo, la bandera del país (1.5×, 57×37.5 px) separada por 30 px (la mism
 distancia que hay entre EN VIVO y el título de la radio); al abrirlo se
 desvanecen y corren con la transición del panel, y al cerrarlo vuelven. La
 búsqueda tiene teclado en pantalla, placeholder localizado (**Ingresá nombre o
-género**) dentro del campo y una lupa SVG inline (no depende de glifos de la
-fuente de la TV); sus componentes arrancan con el mismo margen izquierdo que la
-información de la radio (192 px) y, al abrir el menú desde Buscar, se desplazan
-con el mismo `translate3d` que `#browse` (hasta 536 px, conservando 96 px desde
-el borde del menú) para no quedar tapados. Inicio
+género**) dentro del campo, lupa y tecla **Borrar** con SVG inline (no dependen
+de glifos de la fuente de la TV); sus componentes arrancan con el mismo margen
+izquierdo que la información de la radio (192 px) y, al abrir el menú desde
+Buscar, se desplazan con el mismo `translate3d` que `#browse` (hasta 536 px,
+conservando 96 px desde el borde del menú) para no quedar tapados. Inicio
 arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
 escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
 reinicia la navegación en la sección **Todas** de ese país. En `localStorage` la
@@ -443,7 +443,12 @@ en la TV aunque no soporte vidrio. En **Sonando ahora** se muestran los botones
 Pausar/Reanudar y Favorita y, debajo, las tarjetas de las radios del mismo
 contexto (la fila, sección o búsqueda desde la que se eligió la emisora). Las
 radios se cambian con ◀ ▶ y OK sobre esas tarjetas; ▲ ▼ ya no cambian de canal
-(▼ baja a las tarjetas y ▲ vuelve a los botones) y no hay leyendas al pie. La
+(▼ baja a las tarjetas y ▲ vuelve a los botones) y no hay leyendas al pie. Ese
+slider no corta tarjetas: entran 5 completas (300 px y separación de 30 px,
+1620 px en total) entre márgenes simétricos de 150 px y se desplaza de a una
+tarjeta (330 px) como las filas de Inicio; al llegar al final se frena para que
+las últimas 5 queden completas contra el margen derecho. El recorte del borde
+derecho se mantiene solo en las filas de Inicio. La
 etiqueta roja del spotlight dice siempre **EN VIVO** (sala de radio en emisión),
 sin importar la banda, el foco ni el estado del reproductor.
 
@@ -507,12 +512,14 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 | Pantalla | Tecla | Acción |
 |---|---|---|
 | Navegación | ◀ ▶ ▲ ▼ / OK | Moverse / abrir |
-| Navegación | Volver | Abre el menú lateral (oculto por defecto) |
+| Navegación (cualquier sección) | Volver | Abre el menú lateral (oculto por defecto) |
+| Buscar | Volver | Abre el menú lateral (aunque haya texto o resultados) |
+| Buscar (menú abierto) | Volver | Cierra el menú y vuelve a la sección Inicio |
 | Slider (primera radio) | ◀ | Frena en la primera radio; recién al soltar y volver a pulsar abre el menú |
 | Menú lateral | ▲ ▼ / OK | Moverse / entrar a la sección |
 | Menú lateral | ◀ | No hace nada (límite físico: no cierra el menú) |
 | Menú lateral | ▶ | Cierra el menú y vuelve a la sección o slider |
-| Menú lateral | Volver | Pide confirmación para salir (Cancelar / Salir) |
+| Menú lateral (resto) | Volver | Pide confirmación para salir (Cancelar / Salir) |
 | Sección vacía (favoritas) | ◀ o Volver | Abre el menú lateral |
 | Sección vacía (favoritas) | ▶ | Vuelve a la sección vacía |
 | País / Idioma | ▲ ▼ / OK | Elegir y confirmar: al elegir país va a Todas de ese país (Volver cancela) |
@@ -521,6 +528,6 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 | Radio (botones) | ▼ | Bajar a las tarjetas de radios |
 | Radio (tarjetas) | ◀ ▶ / OK | Moverse entre tarjetas / reproducir la elegida |
 | Radio (tarjetas) | ▲ | Volver a los botones |
-| Radio | Volver | Seguir navegando (sigue sonando) |
+| Radio | Volver | Cierra Sonando ahora (sigue sonando) |
 | Cualquiera | ⏯ Play/Pausa | Pausar / reanudar |
 | Cualquiera | INFO | Abrir / cerrar el panel de diagnóstico |

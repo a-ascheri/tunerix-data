@@ -8,11 +8,14 @@ defecto sin barra: solo quedan sueltos a la izquierda el micrófono de marca (1.
 alineado en altura con el logo TUNERIX) y, debajo a 30 px, la bandera del país
 (1.5×); se abre con **◀** en la primera radio (soltando y volviendo a pulsar) o
 con **Atrás**, se cierra con **▶**, y **Atrás** con el menú abierto pide
-confirmación antes de salir. El menú desplegado es transparente (sin fondo, borde
-ni vidrio) y, al abrirse, el micrófono y la bandera se desvanecen con una
-transición. En **Buscar** el campo muestra el placeholder **Ingresá nombre o
-género** y una lupa SVG inline; la búsqueda arranca con el mismo margen izquierdo
-que la info de la radio y se corre con el menú igual que el contenido principal.
+confirmación antes de salir. En **Buscar**, en cambio, **Atrás** abre el menú y
+un segundo **Atrás** con el menú abierto vuelve a **Inicio**. El menú desplegado
+es transparente (sin fondo, borde ni vidrio) y, al abrirse, el micrófono y la
+bandera se desvanecen con una transición. En **Buscar** el campo muestra el
+placeholder **Ingresá nombre o género**; la lupa y la tecla **Borrar** usan SVG
+inline (no dependen de glifos de la TV), y la búsqueda arranca con el mismo
+margen izquierdo que la info de la radio y se corre con el menú igual que el
+contenido principal.
 Reusa el motor y los datos de `../app/www`.
 
 Secciones del menú: **Buscar, Inicio, Todas, Radios FM, Radios AM, Radios online,
@@ -32,8 +35,10 @@ al enfocar). Los modales se ajustan al alto de su contenido (con
 tope de pantalla y lista desplazable) y el cuadro de salida es sólido. En
 **Sonando ahora** las radios del contexto se eligen con tarjetas debajo de la
 información y los botones (◀ ▶ / OK; ▼ baja y ▲ sube), sin cambiar de radio con
-▲ ▼ ni leyendas al pie; **Volver** sigue cerrando la pantalla para navegar con
-el mini reproductor. La etiqueta roja del spotlight dice siempre **EN VIVO**.
+▲ ▼ ni leyendas al pie; ese slider muestra 5 tarjetas completas entre márgenes
+simétricos de 150 px, se corre de a una tarjeta y se frena al final sin cortar
+tarjetas en los bordes;
+**Volver** sigue cerrando la pantalla para navegar con el mini reproductor. La etiqueta roja del spotlight dice siempre **EN VIVO**.
 
 > Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
 > operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la
