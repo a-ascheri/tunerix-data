@@ -994,8 +994,8 @@
             $('modal-title').textContent = tr('modalRegionTitle');
         }
         $('modal').classList.remove('hidden');
-        // Ojo: no pisar prevZone (el modal siempre se abre desde el menú y vuelve a él).
-        // Así al cerrar el menú después sabemos si volver al spotlight, a las filas o al vacío.
+        // Ojo: no pisar prevZone (el modal se abre desde el menú). Así al cerrar
+        // País/Idioma sabemos si volver al spotlight, a las filas, a la búsqueda o al vacío.
         zone = 'modal';
         refreshFocus();
     }
@@ -1009,8 +1009,17 @@
         $('modal-list').style.transform = 'translateY(' + (-offset) + 'px)';
         setFocusEl(modalItems[modalIdx]);
     }
-    function closeModal(pick) {
+    // Cierra País/Idioma o el cartel de salida volviendo a la pantalla que estaba
+    // debajo del menú (spotlight, filas, búsqueda o vacía), sin reabrirlo.
+    function returnToScreen() {
         $('modal').classList.add('hidden');
+        $('exit-modal').classList.add('hidden');
+        if (section === 'search') zone = 'search';
+        else if (!rows.length) zone = 'empty';
+        else zone = prevZone === 'spot' ? 'spot' : 'rows';
+        refreshFocus();
+    }
+    function closeModal(pick) {
         if (pick && modalCodes[modalIdx]) {
             if (modalType === 'lang') {
                 var code = modalCodes[modalIdx];
@@ -1020,23 +1029,28 @@
                     applyLanguage();
                     toast(tr('toastLang', { name: (I18N.LANGS && I18N.LANGS[code]) || code }));
                 }
-                zone = 'side';
-                refreshFocus();
+                returnToScreen();
                 return;
             }
-            // Elegir país reinicia la navegación en la sección Todas de ese país
-            // (aunque sea el mismo país que ya estaba seleccionado).
             if (modalCodes[modalIdx] !== region) {
                 region = modalCodes[modalIdx];
                 RadioStorage.saveRegion(region);
                 renderSide();
+                if (section === 'search') {
+                    if (!$('search').classList.contains('hidden')) renderSearch();
+                } else {
+                    var keep = focusedStation();
+                    renderRows(keep && keep.id);
+                    if (heroLast && lastStation) renderSpot(lastStation);
+                    else if (rows.length) renderSpot(focusedStation());
+                    else renderSpot(null);
+                }
                 toast(tr('toastRegion', { name: regionName(region) }));
             }
-            showSection('all');
+            returnToScreen();
             return;
         }
-        zone = 'side';
-        refreshFocus();
+        returnToScreen();
     }
 
     // Aplica el idioma elegido a todo lo que está en pantalla (menú, filas, spotlight, NP, mini, textos fijos).
@@ -1148,9 +1162,7 @@
         refreshFocus();
     }
     function closeExitDialog() {
-        $('exit-modal').classList.add('hidden');
-        zone = 'side';
-        refreshFocus();
+        returnToScreen();
     }
     function exitApp() {
         try { tizen.application.getCurrentApplication().exit(); } catch (e) { /* fuera de la TV */ }

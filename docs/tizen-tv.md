@@ -425,7 +425,9 @@ Buscar, se desplazan con el mismo `translate3d` que `#browse` (hasta 536 px,
 conservando 96 px desde el borde del menú) para no quedar tapados. Inicio
 arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
 escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
-reinicia la navegación en la sección **Todas** de ese país. En `localStorage` la
+tanto al elegir como al cancelar el selector de País o Idioma se cierra el menú y
+la pantalla vuelve a donde estaba debajo (sin volver a expandir el menú). Lo mismo
+ocurre al cancelar el cartel de confirmación de salida. En `localStorage` la
 app guarda `tunerix.tv.recents` (últimas 10 radios),
 `tunerix.tv.last` (última radio: al arrancar queda en el spotlight lista para
 **Escuchar**, sin autoplay, aunque sea de un país distinto al elegido) y
@@ -519,11 +521,11 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 | Menú lateral | ▲ ▼ / OK | Moverse / entrar a la sección |
 | Menú lateral | ◀ | No hace nada (límite físico: no cierra el menú) |
 | Menú lateral | ▶ | Cierra el menú y vuelve a la sección o slider |
-| Menú lateral (resto) | Volver | Pide confirmación para salir (Cancelar / Salir) |
+| Menú lateral (resto) | Volver | Pide confirmación para salir (Cancelar / Salir); al cancelar vuelve a la sección sin reabrir el menú |
 | Sección vacía (favoritas) | ◀ o Volver | Abre el menú lateral |
 | Sección vacía (favoritas) | ▶ | Vuelve a la sección vacía |
-| País / Idioma | ▲ ▼ / OK | Elegir y confirmar: al elegir país va a Todas de ese país (Volver cancela) |
-| Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto) o Salir |
+| País / Idioma | ▲ ▼ / OK | Elegir y confirmar: aplica el país o idioma y vuelve a la pantalla anterior sin reabrir el menú (Volver cancela y también vuelve) |
+| Confirmar salida | ◀ ▶ / OK | Elegir Cancelar (por defecto, vuelve a la sección sin reabrir el menú) o Salir |
 | Radio (botones) | ◀ ▶ / OK | Pausar / Reanudar o Favorita |
 | Radio (botones) | ▼ | Bajar a las tarjetas de radios |
 | Radio (tarjetas) | ◀ ▶ / OK | Moverse entre tarjetas / reproducir la elegida |

@@ -8,7 +8,8 @@ defecto sin barra: solo quedan sueltos a la izquierda el micrófono de marca (1.
 alineado en altura con el logo TUNERIX) y, debajo a 30 px, la bandera del país
 (1.5×); se abre con **◀** en la primera radio (soltando y volviendo a pulsar) o
 con **Atrás**, se cierra con **▶**, y **Atrás** con el menú abierto pide
-confirmación antes de salir. En **Buscar**, en cambio, **Atrás** abre el menú y
+confirmación antes de salir; si se cancela, vuelve a la sección donde estaba sin
+reabrir el menú. En **Buscar**, en cambio, **Atrás** abre el menú y
 un segundo **Atrás** con el menú abierto vuelve a **Inicio**. El menú desplegado
 es transparente (sin fondo, borde ni vidrio) y, al abrirse, el micrófono y la
 bandera se desvanecen con una transición. En **Buscar** el campo muestra el
@@ -24,7 +25,8 @@ Android). Inicio muestra las filas Todas, Radios FM, Radios AM, Radios online y
 Seguir escuchando (al final, hasta 10 radios). Al volver a abrir la app se
 recuerda el último país elegido para las filas, y la última radio escuchada queda
 en el spotlight lista para **Escuchar**, aunque pertenezca a otro país. Al elegir
-un país nuevo, la navegación vuelve a la sección **Todas** de ese país. El menú
+un país o un idioma, el selector se cierra y la pantalla vuelve a donde estaba
+(debajo del menú), sin volver a expandir el menú. El menú
 lateral tiene el micrófono de marca con **SINTONIZATE**, es transparente (sin
 fondo ni borde, sin atenuar el resto de la pantalla) y al abrirse el contenido
 principal (spotlight, botones, etiquetas y filas) se corre a la derecha lo que
