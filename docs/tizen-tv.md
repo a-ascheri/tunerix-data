@@ -420,9 +420,11 @@ app guarda `tunerix.tv.recents` (últimas 10 radios),
 la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`. Todos los
 botones de acción usan el estilo gris oscuro / blanco al enfocar de "Agregar a
 favoritas"; la única excepción es **Salir**, que conserva el rojo. Los modales de
-País e Idioma recortan la lista en su propia zona (no se monta sobre el título) y
-el cuadro de confirmación de salida es **sólido** (`#1b1b23`), sin
-opacidad/blur propio, para que se vea bien en la TV aunque no soporte vidrio.
+País e Idioma toman el alto de su contenido hasta un máximo de 920 px (el alto
+del selector de países); si hay más opciones, la lista se desplaza y se recorta
+en su propia zona (nunca se monta sobre el título). El cuadro de confirmación de
+salida es **sólido** (`#1b1b23`), sin opacidad/blur propio, para que se vea bien
+en la TV aunque no soporte vidrio.
 
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
 Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,

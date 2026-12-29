@@ -17,8 +17,8 @@ en el spotlight lista para **Escuchar**, aunque pertenezca a otro país. Al eleg
 un país nuevo, la navegación vuelve a la sección **Todas** de ese país. El menú
 lateral tiene el micrófono de marca con **SINTONIZATE** y, cuando el motor no
 soporta desenfoque (Tizen 5.0 / Chromium 63), usa un fondo gris sólido sin atenuar
-el resto de la pantalla. Los modales recortan la lista debajo del título y el
-cuadro de salida es sólido.
+el resto de la pantalla. Los modales se ajustan al alto de su contenido (con
+tope de pantalla y lista desplazable) y el cuadro de salida es sólido.
 
 > Los canales de TV/YouTube se quitaron de la app Tizen: el control remoto no puede
 > operar los controles nativos del iframe de YouTube (saltar anuncios incluido) y la

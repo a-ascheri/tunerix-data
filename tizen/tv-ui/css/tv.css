@@ -361,13 +361,17 @@ html.has-blur .side {
 /* ---------------------------------------------------------------- modal país / idioma / salir (vidrio) */
 .modal { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 60; background: rgba(0, 0, 0, .62); }
 .modal-card {
-    position: absolute; left: 50%; top: 80px; bottom: 80px; width: 720px; margin-left: -360px;
+    position: absolute; left: 50%; top: 80px; width: 720px; margin-left: -360px;
+    max-height: calc(100% - 160px);
     padding: 40px 0 20px; border-radius: 24px;
     display: flex; flex-direction: column;
     background: rgba(27, 27, 35, .84);
     -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
     border: 1px solid var(--border); overflow: hidden;
 }
+/* El modal toma el alto de su contenido (por ejemplo, 6 idiomas) y crece hasta
+   el máximo de la pantalla (el mismo tope del selector de países); si sobra
+   contenido, la lista se desplaza y se recorta dentro de su zona. */
 /* En motores sin backdrop-filter (Tizen 5.0 / Chromium 63) los modales también
    quedan con fondo sólido para que no se transparente el contenido de atrás. */
 html:not(.has-blur) .modal-card {
@@ -376,7 +380,7 @@ html:not(.has-blur) .modal-card {
 }
 .modal-card h2 { flex: 0 0 auto; margin: 0 0 24px; padding: 0 50px; font-size: 40px; line-height: 1.15; font-weight: 800; color: var(--text); }
 /* La lista se recorta dentro de su zona: al desplazarse no puede invadir el título. */
-.modal-list-wrap { position: relative; flex: 1 1 auto; overflow: hidden; }
+.modal-list-wrap { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .modal-list { list-style: none; margin: 0; padding: 0 20px; position: relative; transition: transform .25s var(--ease); }
 .modal-item { display: flex; align-items: center; height: 78px; padding: 0 24px; border-radius: 12px; font-size: 30px; color: var(--text); }
 .modal-item img { width: 54px; height: 36px; object-fit: cover; border-radius: 5px; margin-right: 24px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
