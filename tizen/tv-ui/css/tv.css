@@ -26,7 +26,6 @@
     --accent-border: rgba(187, 92, 255, .55);
     --pad-x: 96px;
     --side-w: 440px;
-    --side-rail: 96px;
     --ease: cubic-bezier(.2, .7, .2, 1);
     --eq-speed: 2.4s;
 }
@@ -61,60 +60,47 @@ kbd {
     background: var(--bg) url("../img/bg-tv.jpg") 0 0 / 1920px 1080px no-repeat;
 }
 
-/* ---------------------------------------------------------------- menú lateral (oculto por defecto, vidrio) */
-/* El fondo de abajo NO se atenúa: solo el menú tiene vidrio (blur + translucidez).
-   Si el motor no soporta backdrop-filter (Tizen 5.0 / Chromium 63), html no lleva
-   .has-blur y el menú usa un gris sólido para no mezclarse con lo que hay debajo. */
+/* ---------------------------------------------------------------- menú lateral (oculto por defecto, transparente) */
+/* El menú no tiene fondo, borde ni vidrio: las secciones y la marca quedan
+   directamente sobre el fondo de la app, que no se atenúa. */
 .side {
     position: absolute; left: 0; top: 0; bottom: 0; width: var(--side-w); z-index: 25;
     padding: 34px 0 0 0; overflow: hidden;
-    background: #1b1b23;
-    border-right: 1px solid rgba(255, 255, 255, .08);
+    background: transparent;
     opacity: 0; visibility: hidden; pointer-events: none;
     transform: translateX(-48px);
     transition: opacity .22s ease, transform .22s var(--ease), visibility 0s linear .22s;
-}
-html.has-blur .side {
-    background: rgba(15, 15, 22, .72);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
 }
 .side.open {
     opacity: 1; visibility: visible; pointer-events: auto; transform: none;
     transition: opacity .22s ease, transform .22s var(--ease), visibility 0s;
 }
 
-/* Barra lateral retraída (menú cerrado): solo iconos, a la misma altura y con
-   el mismo vidrio/fallback que el menú. Al abrir el menú se desvanece mientras
-   el panel completo aparece y #browse se corre a la derecha. */
-.side-rail {
-    position: absolute; left: 0; top: 0; bottom: 0; width: var(--side-rail); z-index: 24;
-    padding: 34px 0 0 0; overflow: hidden; pointer-events: none;
-    background: #1b1b23;
-    border-right: 1px solid rgba(255, 255, 255, .08);
-    transition: opacity .16s ease;
+/* Iconos sueltos con el menú retraído (sin barra): micrófono de marca de 1.5x
+   alineado en altura con el logo TUNERIX (300x70 en top 52 -> centro y 87) y
+   bandera del país de 1.5x debajo del micrófono, separada por 30px (la misma
+   distancia que hay entre EN VIVO y el título de la radio). Al abrir el menú
+   se desvanecen y se corren a la izquierda con la misma transición; al cerrarlo
+   vuelven. */
+.side-floats {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 24;
+    pointer-events: none; opacity: 1;
+    transition: opacity .22s ease, transform .22s var(--ease);
 }
-html.has-blur .side-rail {
-    background: rgba(15, 15, 22, .72);
-    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+.side.open ~ .side-floats { opacity: 0; transform: translate3d(-28px, 0, 0); }
+.side-float-mic {
+    position: absolute; left: 30px; top: 48px; display: block; width: 51px; height: 78px;
+    background-color: var(--brand);
+    -webkit-mask-image: url("../img/microfono.svg");
+    -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain;
+    mask-image: url("../img/microfono.svg");
+    mask-repeat: no-repeat; mask-position: center; mask-size: contain;
 }
-.side.open ~ .side-rail { opacity: 0; }
-.rail-brand { display: flex; align-items: center; height: 58px; padding: 0 30px; margin-bottom: 18px; }
-.rail-list { list-style: none; margin: 0; padding: 0 12px; }
-.rail-item {
-    position: relative; display: flex; align-items: center; height: 62px; margin: 4px 0; padding: 0 20px;
-    border-radius: 14px; color: var(--muted);
+.side-float-flag { position: absolute; left: 30px; top: 156px; display: block; width: 57px; height: 37.5px; }
+.side-float-flag img {
+    display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.15);
 }
-.rail-item svg { width: 32px; height: 32px; flex: 0 0 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rail-item.current { color: var(--text); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--border); }
-.rail-item.current::before {
-    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px;
-    border-radius: 0 4px 4px 0; background: var(--green);
-}
-.rail-region {
-    position: absolute; left: 12px; right: 12px; bottom: 28px; display: flex; align-items: center; justify-content: center;
-    height: 46px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--border);
-}
-.rail-region img { width: 38px; height: 25px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
 
 .side-brand { display: flex; align-items: center; height: 58px; padding: 0 30px; margin-bottom: 18px; }
 .side-brand-mic {
@@ -151,13 +137,13 @@ html.has-blur .side-rail {
 .side-region span { margin-left: 14px; }
 
 /* ---------------------------------------------------------------- browse + spotlight */
-/* El contenido de #browse arranca con 96px de aire (--pad-x) respecto de la
-   barra retraída, y al abrir el menú conserva esos mismos 96px respecto del
-   borde del menú desplegado: se corre de 96px a 440px (translate3d). El logo
-   de la esquina y el mini reproductor quedan fuera de #browse y no se mueven. */
+/* El contenido de #browse arranca en 96px (--pad-x) y al abrir el menú se
+   corre a 440px (translate3d), conservando siempre los mismos 96px de aire
+   respecto del borde del menú desplegado. El logo de la esquina y el mini
+   reproductor quedan fuera de #browse y no se mueven. */
 .browse {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1;
-    transform: translate3d(var(--side-rail), 0, 0);
+    transform: translate3d(var(--pad-x), 0, 0);
     will-change: transform; transition: transform .22s var(--ease);
 }
 .side.open ~ .browse { transform: translate3d(var(--side-w), 0, 0); }
@@ -336,15 +322,31 @@ html.has-blur .side-rail {
 .mini[data-state="loading"] .mini-spinner { display: inline-block; }
 
 /* ---------------------------------------------------------------- búsqueda */
-.search { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 12; padding: 64px 0 0 var(--pad-x); background: transparent; }
+/* La búsqueda se corre con el menú igual que #browse: parte en 96px + 96px
+   (--pad-x) = 192px, el mismo margen que la info de la radio, y al abrir el menú
+   pasa a 440px + 96px = 536px con translate3d (~0.22 s), sin quedar tapada. */
+.search {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 12;
+    padding: 64px 0 0 var(--pad-x); background: transparent;
+    transform: translate3d(var(--pad-x), 0, 0);
+    will-change: transform; transition: transform .22s var(--ease);
+}
+.side.open ~ .search { transform: translate3d(var(--side-w), 0, 0); }
 .search-left { position: absolute; left: var(--pad-x); top: 64px; width: 600px; }
 .search-field {
     height: 84px; border-radius: 999px; background: rgba(27, 27, 35, .78);
     border: 1px solid rgba(57, 255, 136, .45); display: flex; align-items: center;
     padding: 0 30px; font-size: 34px; margin-bottom: 30px; color: var(--text);
 }
-.search-lens { color: var(--muted); font-size: 44px; line-height: 1; margin-right: 16px; }
+.search-lens {
+    display: flex; align-items: center; justify-content: center; flex: 0 0 34px;
+    width: 34px; height: 34px; margin-right: 16px; color: var(--muted);
+}
+.search-lens svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .search-text { white-space: nowrap; overflow: hidden; }
+.search-placeholder { display: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-field.empty .search-placeholder { display: inline; }
+.search-field.empty .caret { margin-left: 0; margin-right: 8px; }
 .caret { width: 3px; height: 42px; background: var(--green); margin-left: 6px; animation: caretBlink 1s steps(1) infinite; }
 .keyboard { font-size: 0; }
 .key {
@@ -356,11 +358,12 @@ html.has-blur .side-rail {
 }
 .key.wide { width: 288px; text-transform: none; font-size: 26px; }
 .key.focus { background: var(--green); border-color: var(--green); color: #0e0e12; }
-.search-right { position: absolute; left: 800px; top: 64px; right: 0; bottom: 0; }
+.search-right { position: absolute; left: 800px; top: 64px; right: var(--pad-x); bottom: 0; }
+.side.open ~ .search .search-right { right: var(--side-w); }
 .search-title { font-size: 30px; line-height: 38px; font-weight: 700; margin-bottom: 26px; color: var(--text); }
 .search-results { font-size: 0; }
 .search-results .card {
-    margin-bottom: 28px;
+    margin-right: 20px; margin-bottom: 28px;
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 

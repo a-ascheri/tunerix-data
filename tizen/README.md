@@ -4,10 +4,16 @@ Versión de Tunerix para televisores Samsung, **solo radios** (FM, AM y online),
 una interfaz pensada para el control remoto y la estética de la app Android (fondo
 oscuro con micrófono de marca, tarjetas con acento por emisora, verde menta para el
 foco, vidrio con desenfoque y barra flotante). El menú lateral está retraído por
-defecto como una barra de 96 px con los iconos (misma altura y vidrio que el menú,
-sin etiquetas): se abre con **◀** en la primera radio (soltando y volviendo a
-pulsar) o con **Atrás**, se cierra con **▶**, y **Atrás** con el menú abierto pide
-confirmación antes de salir. Reusa el motor y los datos de `../app/www`.
+defecto sin barra: solo quedan sueltos a la izquierda el micrófono de marca (1.5×,
+alineado en altura con el logo TUNERIX) y, debajo a 30 px, la bandera del país
+(1.5×); se abre con **◀** en la primera radio (soltando y volviendo a pulsar) o
+con **Atrás**, se cierra con **▶**, y **Atrás** con el menú abierto pide
+confirmación antes de salir. El menú desplegado es transparente (sin fondo, borde
+ni vidrio) y, al abrirse, el micrófono y la bandera se desvanecen con una
+transición. En **Buscar** el campo muestra el placeholder **Ingresá nombre o
+género** y una lupa SVG inline; la búsqueda arranca con el mismo margen izquierdo
+que la info de la radio y se corre con el menú igual que el contenido principal.
+Reusa el motor y los datos de `../app/www`.
 
 Secciones del menú: **Buscar, Inicio, Todas, Radios FM, Radios AM, Radios online,
 Seguir escuchando, Mis favoritas, País e Idioma** (6 idiomas, igual que la app
@@ -16,12 +22,11 @@ Seguir escuchando (al final, hasta 10 radios). Al volver a abrir la app se
 recuerda el último país elegido para las filas, y la última radio escuchada queda
 en el spotlight lista para **Escuchar**, aunque pertenezca a otro país. Al elegir
 un país nuevo, la navegación vuelve a la sección **Todas** de ese país. El menú
-lateral tiene el micrófono de marca con **SINTONIZATE** y, cuando el motor no
-soporta desenfoque (Tizen 5.0 / Chromium 63), usa un fondo gris sólido sin atenuar
-el resto de la pantalla; al abrirse, el contenido principal (spotlight, botones,
-etiquetas y filas) se corre a la derecha lo que crece el menú (de 96 a 440 px)
-manteniendo siempre 96 px de separación con la barra/menú, mientras el logo de
-la esquina y el mini reproductor quedan fijos. Los botones de acción del
+lateral tiene el micrófono de marca con **SINTONIZATE**, es transparente (sin
+fondo ni borde, sin atenuar el resto de la pantalla) y al abrirse el contenido
+principal (spotlight, botones, etiquetas y filas) se corre a la derecha lo que
+crece el menú (de 96 a 440 px) manteniendo siempre 96 px de separación con el
+menú, mientras el logo de la esquina y el mini reproductor quedan fijos. Los botones de acción del
 spotlight y de Sonando ahora usan el mismo fondo que las cards de radios (blanco
 al enfocar). Los modales se ajustan al alto de su contenido (con
 tope de pantalla y lista desplazable) y el cuadro de salida es sólido. En

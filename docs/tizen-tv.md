@@ -410,10 +410,20 @@ docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 **Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio, Todas,
 Radios FM, Radios AM, Radios online, Seguir escuchando, Mis favoritas, País e
 Idioma. Arriba del menú va el micrófono de marca con **SINTONIZATE** en color
-Tunerix. Cuando el menú está retraído queda visible una barra lateral de 96 px
-con los mismos iconos (micrófono, secciones y bandera del país) a la misma altura
-y con el mismo vidrio/fallback que el menú, destacando la sección actual; al
-abrirlo, la barra se desvanece y aparecen las etiquetas. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
+Tunerix. El menú desplegado es transparente (sin fondo, borde ni vidrio): las
+secciones, la marca y el país quedan directamente sobre el fondo de la app. Cuando
+el menú está retraído no hay barra: quedan sueltos el micrófono de marca (1.5× el
+del menú, 51×78 px, alineado en altura con el logo TUNERIX) arriba a la izquierda
+y, debajo, la bandera del país (1.5×, 57×37.5 px) separada por 30 px (la misma
+distancia que hay entre EN VIVO y el título de la radio); al abrirlo se
+desvanecen y corren con la transición del panel, y al cerrarlo vuelven. La
+búsqueda tiene teclado en pantalla, placeholder localizado (**Ingresá nombre o
+género**) dentro del campo y una lupa SVG inline (no depende de glifos de la
+fuente de la TV); sus componentes arrancan con el mismo margen izquierdo que la
+información de la radio (192 px) y, al abrir el menú desde Buscar, se desplazan
+con el mismo `translate3d` que `#browse` (hasta 536 px, conservando 96 px desde
+el borde del menú) para no quedar tapados. Inicio
+arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
 escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
 reinicia la navegación en la sección **Todas** de ese país. En `localStorage` la
 app guarda `tunerix.tv.recents` (últimas 10 radios),
@@ -443,10 +453,11 @@ Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
 `:focus-visible` ni `backdrop-filter` sin prefijo. Por eso la UI móvil se veía rota
 en la TV y la interfaz `tv-ui` está escrita sin nada de eso. El desenfoque de
 vidrio se declara con `-webkit-backdrop-filter` y `backdrop-filter`. El menú
-lateral detecta si el motor soporta `backdrop-filter` (Chromium 76+): si no
-(Tizen 5.0 / Chromium 63), `html` no lleva `.has-blur` y el menú (y los modales)
-usa un **gris sólido** opaco; nunca queda translúcido sin blur mezclándose con lo
-de abajo. El cuadro de salida es sólido siempre. El
+lateral es transparente (sin fondo ni blur). Los modales detectan si el motor
+soporta `backdrop-filter` (Chromium 76+): si no (Tizen 5.0 / Chromium 63), `html`
+no lleva `.has-blur` y los modales usan un **gris sólido** opaco; nunca quedan
+translúcidos sin blur mezclándose con lo de abajo. El cuadro de salida es sólido
+siempre. El
 motor compartido (`app/www/js`) también tiene que respetar las APIs faltantes: si
 se usa una más nueva, el `play()` queda en silencio en "loading" y la radio nunca
 arranca.
@@ -465,22 +476,22 @@ Reglas para tocar `tv.css` y `tv-app.js`:
 - Nada de `transform: scale()` animado en las tarjetas; el foco es un borde.
 - Las tarjetas usan borde verde menta, línea de acento y fondo translúcido con
   degradé suave, sin sombras difusas.
-- El vidrio (blur) se aplica en **pocos contenedores**, no por tarjeta: menú
-  lateral, `.rows-viewport` (una sola capa para todas las filas), mini
-  reproductor, modales y resultados de búsqueda. Si en alguna TV el blur hiciera
-  lenta la navegación, se puede quitar `backdrop-filter` de `tv.css` sin tocar
-  el resto del diseño (quedan los fondos translúcidos).
+- El vidrio (blur) se aplica en **pocos contenedores**, no por tarjeta:
+  `.rows-viewport` (una sola capa para todas las filas), mini reproductor,
+  modales y resultados de búsqueda. Si en alguna TV el blur hiciera lenta la
+  navegación, se puede quitar `backdrop-filter` de `tv.css` sin tocar el resto
+  del diseño (quedan los fondos translúcidos). El menú lateral no usa blur.
 - El menú lateral está siempre montado y se muestra/oculta con opacidad,
   `translateX` y `visibility` (~0.22 s), sin `display:none`, para animar sin
-  forzar layout. Mientras está abierto **no** se atenúa ni se toca el fondo: solo
-  el menú tiene vidrio (blur + translucidez) o, si no hay soporte de blur, gris
-  sólido; así lo de abajo se sigue viendo igual que antes. Al abrirse, el
+  forzar layout. Es transparente (sin fondo, borde ni vidrio) y no atenúa el
+  fondo: las secciones quedan directamente sobre la app. Al abrirse, el
   contenido de `#browse` (kicker EN VIVO, info de la radio, botones, etiquetas y
   filas de tarjetas) se desplaza con un `translate3d` sobre `.browse` (~0.22 s)
-  desde 96 px (el ancho de la barra retraída) hasta 440 px (el ancho del menú
-  desplegado), conservando siempre los mismos 96 px de aire entre el borde
-  izquierdo del menú/barra y el contenido; el logo de arriba a la derecha, el
-  mini reproductor y el fondo quedan fijos.
+  desde 96 px hasta 440 px (el ancho del menú desplegado), conservando siempre
+  los mismos 96 px de aire entre el borde izquierdo del menú y el contenido; el
+  logo de arriba a la derecha, el mini reproductor y el fondo quedan fijos. Los
+  iconos sueltos del menú retraído (micrófono y bandera) se desvanecen con
+  opacidad y un `translate3d` al abrir el menú.
 - Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
 - No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
 - Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),

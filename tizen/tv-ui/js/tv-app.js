@@ -77,7 +77,7 @@
             exitCancel: 'Cancelar', exitExit: 'Salir',
             toastFavOff: 'Quitada de favoritas', toastFavOn: '★ Agregada a favoritas',
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
-            searchHint: 'Escribí el nombre de una radio', searchFor: 'Resultados para "{q}"',
+            searchHint: 'Ingresá nombre o género', searchFor: 'Resultados para "{q}"',
             searchNone: 'No encontramos nada con "{q}"',
             kbSpace: 'Espacio', kbDel: '⌫ Borrar'
         },
@@ -106,7 +106,7 @@
             exitCancel: 'Cancel', exitExit: 'Exit',
             toastFavOff: 'Removed from favorites', toastFavOn: '★ Added to favorites',
             toastRegion: 'Country: {name}', toastLang: 'Language: {name}',
-            searchHint: 'Type the name of a station', searchFor: 'Results for "{q}"',
+            searchHint: 'Enter name or genre', searchFor: 'Results for "{q}"',
             searchNone: 'Nothing found for "{q}"',
             kbSpace: 'Space', kbDel: '⌫ Delete'
         },
@@ -135,7 +135,7 @@
             exitCancel: 'Cancelar', exitExit: 'Sair',
             toastFavOff: 'Removida das favoritas', toastFavOn: '★ Adicionada às favoritas',
             toastRegion: 'País: {name}', toastLang: 'Idioma: {name}',
-            searchHint: 'Digite o nome de uma rádio', searchFor: 'Resultados para "{q}"',
+            searchHint: 'Digite nome ou gênero', searchFor: 'Resultados para "{q}"',
             searchNone: 'Nada encontrado para "{q}"',
             kbSpace: 'Espaço', kbDel: '⌫ Apagar'
         },
@@ -164,7 +164,7 @@
             exitCancel: 'Abbrechen', exitExit: 'Beenden',
             toastFavOff: 'Aus Favoriten entfernt', toastFavOn: '★ Zu Favoriten hinzugefügt',
             toastRegion: 'Land: {name}', toastLang: 'Sprache: {name}',
-            searchHint: 'Namen eines Senders eingeben', searchFor: 'Ergebnisse für "{q}"',
+            searchHint: 'Name oder Genre eingeben', searchFor: 'Ergebnisse für "{q}"',
             searchNone: 'Nichts gefunden für "{q}"',
             kbSpace: 'Leertaste', kbDel: '⌫ Löschen'
         },
@@ -193,7 +193,7 @@
             exitCancel: 'Отмена', exitExit: 'Выйти',
             toastFavOff: 'Удалено из избранного', toastFavOn: '★ Добавлено в избранное',
             toastRegion: 'Страна: {name}', toastLang: 'Язык: {name}',
-            searchHint: 'Введите название радио', searchFor: 'Результаты для "{q}"',
+            searchHint: 'Введите название или жанр', searchFor: 'Результаты для "{q}"',
             searchNone: 'Ничего не найдено по "{q}"',
             kbSpace: 'Пробел', kbDel: '⌫ Стереть'
         },
@@ -222,7 +222,7 @@
             exitCancel: '取消', exitExit: '退出',
             toastFavOff: '已从收藏中移除', toastFavOn: '★ 已添加到收藏',
             toastRegion: '国家：{name}', toastLang: '语言：{name}',
-            searchHint: '输入电台名称', searchFor: '“{q}”的搜索结果',
+            searchHint: '输入名称或类型', searchFor: '“{q}”的搜索结果',
             searchNone: '未找到与“{q}”匹配的内容',
             kbSpace: '空格', kbDel: '⌫ 删除'
         }
@@ -380,21 +380,12 @@
     function renderSide() {
         var ul = $('side-list');
         ul.innerHTML = '';
-        var rail = $('rail-list');
-        if (rail) rail.innerHTML = '';
         SIDE.forEach(function (it, i) {
             var li = document.createElement('li');
             li.className = 'side-item' + (it.id === section ? ' current' : '');
             li.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[it.id] + '</svg><span>' + esc(tr(it.key)) + '</span>';
             it.el = li;
             ul.appendChild(li);
-            if (rail) {
-                var rli = document.createElement('li');
-                rli.className = 'rail-item' + (it.id === section ? ' current' : '');
-                rli.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[it.id] + '</svg>';
-                it.railEl = rli;
-                rail.appendChild(rli);
-            }
         });
         var reg = $('side-region');
         reg.innerHTML = '';
@@ -402,8 +393,8 @@
         var sp = document.createElement('span');
         sp.textContent = regionName(region);
         reg.appendChild(sp);
-        var rreg = $('rail-region');
-        if (rreg) { rreg.innerHTML = ''; rreg.appendChild(flagImg(region)); }
+        var fl = $('side-float-flag');
+        if (fl) { fl.innerHTML = ''; fl.appendChild(flagImg(region)); }
     }
 
     // ---------------------------------------------------------------- filas
@@ -661,10 +652,7 @@
         if (id === 'region' || id === 'lang') { openModal(id); return; }
         heroLast = false;
         section = id;
-        SIDE.forEach(function (it) {
-            if (it.el) it.el.classList.toggle('current', it.id === section);
-            if (it.railEl) it.railEl.classList.toggle('current', it.id === section);
-        });
+        SIDE.forEach(function (it) { if (it.el) it.el.classList.toggle('current', it.id === section); });
         if (id === 'search') {
             $('browse').classList.add('hidden');
             $('search').classList.remove('hidden');
@@ -889,6 +877,7 @@
     var query = '', sZone = 'kb', kbR = 0, kbC = 0, resIdx = 0, resItems = [], resCards = [];
     function renderSearch() {
         var kb = $('keyboard');
+        $('search-placeholder').textContent = tr('searchHint');
         kb.innerHTML = '';
         KB.forEach(function (row) {
             row.forEach(function (key) {
@@ -909,8 +898,15 @@
         resItems = q ? Catalog.active().filter(function (s) {
             return !isTv(s) && norm(s.name + ' ' + (s.freq || '') + ' ' + (s.genre || '') + ' ' + genreLabel(s.genre) + ' ' + regionName(Catalog.regionOf(s))).indexOf(q) >= 0;
         }).slice(0, 12) : [];
-        $('search-title').textContent = !q ? tr('searchHint')
-            : resItems.length ? tr('searchFor', { q: query }) : tr('searchNone', { q: query });
+        $('search-field').classList.toggle('empty', !query);
+        var title = $('search-title');
+        if (!q) {
+            title.hidden = true;
+            title.textContent = '';
+        } else {
+            title.hidden = false;
+            title.textContent = resItems.length ? tr('searchFor', { q: query }) : tr('searchNone', { q: query });
+        }
         resCards = resItems.map(function (s) { var c = cardEl(s); box.appendChild(c); return c; });
         markPlaying();
         if (resIdx >= resItems.length) resIdx = Math.max(0, resItems.length - 1);
@@ -1054,6 +1050,7 @@
         renderMini();
     }
     function updateStaticTexts() {
+        var searchPh = $('search-placeholder'); if (searchPh) searchPh.textContent = tr('searchHint');
         var exitTitle = $('exit-title'); if (exitTitle) exitTitle.textContent = tr('exitTitle');
         var exitText = $('exit-text'); if (exitText) exitText.textContent = tr('exitText');
         var exitCancel = $('exit-cancel'); if (exitCancel) exitCancel.textContent = tr('exitCancel');
