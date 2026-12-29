@@ -25,6 +25,8 @@
     --accent-soft: rgba(187, 92, 255, .22);
     --accent-border: rgba(187, 92, 255, .55);
     --pad-x: 96px;
+    --side-w: 440px;
+    --side-rail: 96px;
     --ease: cubic-bezier(.2, .7, .2, 1);
     --eq-speed: 2.4s;
 }
@@ -64,7 +66,7 @@ kbd {
    Si el motor no soporta backdrop-filter (Tizen 5.0 / Chromium 63), html no lleva
    .has-blur y el menú usa un gris sólido para no mezclarse con lo que hay debajo. */
 .side {
-    position: absolute; left: 0; top: 0; bottom: 0; width: 440px; z-index: 25;
+    position: absolute; left: 0; top: 0; bottom: 0; width: var(--side-w); z-index: 25;
     padding: 34px 0 0 0; overflow: hidden;
     background: #1b1b23;
     border-right: 1px solid rgba(255, 255, 255, .08);
@@ -80,6 +82,39 @@ html.has-blur .side {
     opacity: 1; visibility: visible; pointer-events: auto; transform: none;
     transition: opacity .22s ease, transform .22s var(--ease), visibility 0s;
 }
+
+/* Barra lateral retraída (menú cerrado): solo iconos, a la misma altura y con
+   el mismo vidrio/fallback que el menú. Al abrir el menú se desvanece mientras
+   el panel completo aparece y #browse se corre a la derecha. */
+.side-rail {
+    position: absolute; left: 0; top: 0; bottom: 0; width: var(--side-rail); z-index: 24;
+    padding: 34px 0 0 0; overflow: hidden; pointer-events: none;
+    background: #1b1b23;
+    border-right: 1px solid rgba(255, 255, 255, .08);
+    transition: opacity .16s ease;
+}
+html.has-blur .side-rail {
+    background: rgba(15, 15, 22, .72);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.side.open ~ .side-rail { opacity: 0; }
+.rail-brand { display: flex; align-items: center; height: 58px; padding: 0 30px; margin-bottom: 18px; }
+.rail-list { list-style: none; margin: 0; padding: 0 12px; }
+.rail-item {
+    position: relative; display: flex; align-items: center; height: 62px; margin: 4px 0; padding: 0 20px;
+    border-radius: 14px; color: var(--muted);
+}
+.rail-item svg { width: 32px; height: 32px; flex: 0 0 32px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rail-item.current { color: var(--text); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--border); }
+.rail-item.current::before {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px;
+    border-radius: 0 4px 4px 0; background: var(--green);
+}
+.rail-region {
+    position: absolute; left: 12px; right: 12px; bottom: 28px; display: flex; align-items: center; justify-content: center;
+    height: 46px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--border);
+}
+.rail-region img { width: 38px; height: 25px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.15); }
 
 .side-brand { display: flex; align-items: center; height: 58px; padding: 0 30px; margin-bottom: 18px; }
 .side-brand-mic {
@@ -116,7 +151,16 @@ html.has-blur .side {
 .side-region span { margin-left: 14px; }
 
 /* ---------------------------------------------------------------- browse + spotlight */
-.browse { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; }
+/* El contenido de #browse arranca con 96px de aire (--pad-x) respecto de la
+   barra retraída, y al abrir el menú conserva esos mismos 96px respecto del
+   borde del menú desplegado: se corre de 96px a 440px (translate3d). El logo
+   de la esquina y el mini reproductor quedan fuera de #browse y no se mueven. */
+.browse {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1;
+    transform: translate3d(var(--side-rail), 0, 0);
+    will-change: transform; transition: transform .22s var(--ease);
+}
+.side.open ~ .browse { transform: translate3d(var(--side-w), 0, 0); }
 .brand-corner {
     position: absolute; right: 88px; top: 52px; width: 300px; height: auto; z-index: 2;
     opacity: .95; pointer-events: none;
@@ -151,6 +195,10 @@ html.has-blur .side {
 /* Todos los botones comparten el estilo de "Agregar a favoritas" (gris oscuro → blanco al enfocar).
    La única excepción es "Salir", que conserva el rojo de peligro. */
 .btn.danger { background: rgba(255, 54, 94, .12); border-color: rgba(255, 54, 94, .45); color: var(--red); }
+/* Botones de acción (spotlight y Sonando ahora): mismo fondo que las cards de radios. */
+.spot-actions .btn, .np-actions .btn {
+    background: linear-gradient(150deg, rgba(43, 43, 54, .68), rgba(28, 28, 36, .84) 75%);
+}
 .btn.focus { background: #fff; color: #0e0e12; border-color: #fff; }
 .btn.danger.focus { background: var(--red); border-color: var(--red); color: #fff; }
 .btn.on svg { fill: #ffd23f; }

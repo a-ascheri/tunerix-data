@@ -24,9 +24,15 @@
             <div class="side-region" id="side-region"></div>
         </nav>
 
+        <!-- Barra lateral retraída: solo iconos, misma altura y diseño que el menú -->
+        <div id="side-rail" class="side-rail" aria-hidden="true">
+            <div class="rail-brand"><span class="side-brand-mic"></span></div>
+            <ul id="rail-list" class="rail-list"></ul>
+            <div id="rail-region" class="rail-region"></div>
+        </div>
+
         <!-- Inicio / secciones -->
         <section id="browse" class="browse">
-            <img src="img/logo.svg" class="brand-corner" alt="" aria-hidden="true">
             <header class="spot" id="spot">
                 <div class="spot-kicker" id="spot-kicker"></div>
                 <h1 class="spot-title" id="spot-title">Tunerix</h1>
@@ -38,6 +44,8 @@
                 <div class="rows" id="rows"></div>
             </div>
         </section>
+        <!-- Logo fijo arriba a la derecha: fuera de #browse para que no se desplace con el menú -->
+        <img src="img/logo.svg" class="brand-corner" alt="" aria-hidden="true">
 
         <!-- Búsqueda con teclado en pantalla -->
         <section id="search" class="search hidden">

@@ -380,12 +380,21 @@
     function renderSide() {
         var ul = $('side-list');
         ul.innerHTML = '';
+        var rail = $('rail-list');
+        if (rail) rail.innerHTML = '';
         SIDE.forEach(function (it, i) {
             var li = document.createElement('li');
             li.className = 'side-item' + (it.id === section ? ' current' : '');
             li.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[it.id] + '</svg><span>' + esc(tr(it.key)) + '</span>';
             it.el = li;
             ul.appendChild(li);
+            if (rail) {
+                var rli = document.createElement('li');
+                rli.className = 'rail-item' + (it.id === section ? ' current' : '');
+                rli.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[it.id] + '</svg>';
+                it.railEl = rli;
+                rail.appendChild(rli);
+            }
         });
         var reg = $('side-region');
         reg.innerHTML = '';
@@ -393,6 +402,8 @@
         var sp = document.createElement('span');
         sp.textContent = regionName(region);
         reg.appendChild(sp);
+        var rreg = $('rail-region');
+        if (rreg) { rreg.innerHTML = ''; rreg.appendChild(flagImg(region)); }
     }
 
     // ---------------------------------------------------------------- filas
@@ -650,7 +661,10 @@
         if (id === 'region' || id === 'lang') { openModal(id); return; }
         heroLast = false;
         section = id;
-        SIDE.forEach(function (it) { if (it.el) it.el.classList.toggle('current', it.id === section); });
+        SIDE.forEach(function (it) {
+            if (it.el) it.el.classList.toggle('current', it.id === section);
+            if (it.railEl) it.railEl.classList.toggle('current', it.id === section);
+        });
         if (id === 'search') {
             $('browse').classList.add('hidden');
             $('search').classList.remove('hidden');

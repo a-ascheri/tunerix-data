@@ -410,16 +410,21 @@ docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 **Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio, Todas,
 Radios FM, Radios AM, Radios online, Seguir escuchando, Mis favoritas, País e
 Idioma. Arriba del menú va el micrófono de marca con **SINTONIZATE** en color
-Tunerix. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
+Tunerix. Cuando el menú está retraído queda visible una barra lateral de 96 px
+con los mismos iconos (micrófono, secciones y bandera del país) a la misma altura
+y con el mismo vidrio/fallback que el menú, destacando la sección actual; al
+abrirlo, la barra se desvanece y aparecen las etiquetas. Inicio arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
 escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
 reinicia la navegación en la sección **Todas** de ese país. En `localStorage` la
 app guarda `tunerix.tv.recents` (últimas 10 radios),
 `tunerix.tv.last` (última radio: al arrancar queda en el spotlight lista para
 **Escuchar**, sin autoplay, aunque sea de un país distinto al elegido) y
 `radio-mvp:lang` / `radio-mvp:region` / `radio-mvp:favorites` (compartidas con
-la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`. Todos los
-botones de acción usan el estilo gris oscuro / blanco al enfocar de "Agregar a
-favoritas"; la única excepción es **Salir**, que conserva el rojo. Los modales de
+la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`. Los
+botones de acción del spotlight y de "Sonando ahora" usan el mismo fondo
+degradado que las cards de radios y pasan a blanco al enfocar; el resto de los
+botones (por ejemplo Cancelar) mantienen el gris oscuro y la única excepción es
+**Salir**, que conserva el rojo. Los modales de
 País e Idioma toman el alto de su contenido hasta un máximo de 920 px (el alto
 del selector de países); si hay más opciones, la lista se desplaza y se recorta
 en su propia zona (nunca se monta sobre el título). El cuadro de confirmación de
@@ -469,7 +474,13 @@ Reglas para tocar `tv.css` y `tv-app.js`:
   `translateX` y `visibility` (~0.22 s), sin `display:none`, para animar sin
   forzar layout. Mientras está abierto **no** se atenúa ni se toca el fondo: solo
   el menú tiene vidrio (blur + translucidez) o, si no hay soporte de blur, gris
-  sólido; así lo de abajo se sigue viendo igual que antes.
+  sólido; así lo de abajo se sigue viendo igual que antes. Al abrirse, el
+  contenido de `#browse` (kicker EN VIVO, info de la radio, botones, etiquetas y
+  filas de tarjetas) se desplaza con un `translate3d` sobre `.browse` (~0.22 s)
+  desde 96 px (el ancho de la barra retraída) hasta 440 px (el ancho del menú
+  desplegado), conservando siempre los mismos 96 px de aire entre el borde
+  izquierdo del menú/barra y el contenido; el logo de arriba a la derecha, el
+  mini reproductor y el fondo quedan fijos.
 - Mover filas solo con `translate3d` sobre capas con `will-change: transform`.
 - No animar `width`, `height`, `left` ni `top` (fuerzan recalcular el layout en cada cuadro).
 - Lo que repinta media pantalla (el spotlight) se actualiza con retardo (350 ms),
