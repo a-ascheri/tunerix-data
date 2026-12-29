@@ -121,7 +121,7 @@ html.has-blur .side {
     position: absolute; right: 88px; top: 52px; width: 300px; height: auto; z-index: 2;
     opacity: .95; pointer-events: none;
 }
-.spot { position: absolute; left: var(--pad-x); top: 38px; width: 1400px; height: 440px; z-index: 2; }
+.spot { position: absolute; left: var(--pad-x); top: 38px; width: 1400px; height: 344px; z-index: 2; }
 .spot-kicker {
     display: inline-flex; align-items: center; height: 38px; padding: 0 16px; margin: 0;
     border-radius: 999px; font-size: 19px; font-weight: 700; letter-spacing: 3px; line-height: 1;
@@ -138,7 +138,7 @@ html.has-blur .side {
 }
 .spot-meta { font-size: 26px; line-height: 36px; height: 36px; color: #d6d5e0; white-space: nowrap; overflow: hidden; }
 .spot-meta .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin: 0 14px; vertical-align: middle; }
-.spot-desc { margin: 8px 0 0; font-size: 24px; line-height: 1.4; color: var(--muted); height: 68px; overflow: hidden; }
+.spot-desc { margin: 8px 0 0; font-size: 24px; line-height: 1.4; color: var(--muted); height: 40px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .spot-actions { position: absolute; left: 0; bottom: 0; display: flex; }
 
 .btn {
@@ -157,7 +157,7 @@ html.has-blur .side {
 
 /* ---------------------------------------------------------------- filas */
 .rows-viewport {
-    position: absolute; left: 0; right: 0; top: 486px; bottom: 120px; overflow: hidden;
+    position: absolute; left: 0; right: 0; top: 422px; bottom: 175px; overflow: hidden;
     /* el vidrio de las tarjetas: un solo desenfoque para toda la zona de filas */
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
@@ -362,12 +362,21 @@ html.has-blur .side {
 .modal { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 60; background: rgba(0, 0, 0, .62); }
 .modal-card {
     position: absolute; left: 50%; top: 80px; bottom: 80px; width: 720px; margin-left: -360px;
-    padding: 40px 0 0; border-radius: 24px;
+    padding: 40px 0 20px; border-radius: 24px;
+    display: flex; flex-direction: column;
     background: rgba(27, 27, 35, .84);
     -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
     border: 1px solid var(--border); overflow: hidden;
 }
-.modal-card h2 { margin: 0 0 24px; padding: 0 50px; font-size: 40px; line-height: 1.15; font-weight: 800; color: var(--text); }
+/* En motores sin backdrop-filter (Tizen 5.0 / Chromium 63) los modales también
+   quedan con fondo sólido para que no se transparente el contenido de atrás. */
+html:not(.has-blur) .modal-card {
+    background: #1b1b23;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.modal-card h2 { flex: 0 0 auto; margin: 0 0 24px; padding: 0 50px; font-size: 40px; line-height: 1.15; font-weight: 800; color: var(--text); }
+/* La lista se recorta dentro de su zona: al desplazarse no puede invadir el título. */
+.modal-list-wrap { position: relative; flex: 1 1 auto; overflow: hidden; }
 .modal-list { list-style: none; margin: 0; padding: 0 20px; position: relative; transition: transform .25s var(--ease); }
 .modal-item { display: flex; align-items: center; height: 78px; padding: 0 24px; border-radius: 12px; font-size: 30px; color: var(--text); }
 .modal-item img { width: 54px; height: 36px; object-fit: cover; border-radius: 5px; margin-right: 24px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
@@ -385,6 +394,9 @@ html.has-blur .side {
 .exit-card {
     top: 50%; bottom: auto; height: auto; width: 860px; margin-left: -430px;
     transform: translateY(-50%); padding: 54px 56px 46px; text-align: center; overflow: visible;
+    /* El cuadro de salida es sólido: no depende de blur/translucidez en la TV. */
+    background: #1b1b23;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .exit-card h2 { padding: 0; margin: 0 0 16px; font-size: 44px; }
 .exit-text { margin: 0 0 40px; font-size: 25px; line-height: 1.45; color: var(--muted); }

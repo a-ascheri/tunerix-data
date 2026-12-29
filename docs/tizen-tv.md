@@ -419,7 +419,10 @@ app guarda `tunerix.tv.recents` (últimas 10 radios),
 `radio-mvp:lang` / `radio-mvp:region` / `radio-mvp:favorites` (compartidas con
 la app Android). Los idiomas disponibles son los mismos de `I18N.LANGS`. Todos los
 botones de acción usan el estilo gris oscuro / blanco al enfocar de "Agregar a
-favoritas"; la única excepción es **Salir**, que conserva el rojo.
+favoritas"; la única excepción es **Salir**, que conserva el rojo. Los modales de
+País e Idioma recortan la lista en su propia zona (no se monta sobre el título) y
+el cuadro de confirmación de salida es **sólido** (`#1b1b23`), sin
+opacidad/blur propio, para que se vea bien en la TV aunque no soporte vidrio.
 
 **Navegador de la TV:** Tizen 5.0 usa **Chromium 63** (aunque la documentación de
 Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
@@ -428,8 +431,9 @@ Samsung a veces diga 5.5). No soporta `?.`, `??`, `flatMap`, `AbortController`,
 en la TV y la interfaz `tv-ui` está escrita sin nada de eso. El desenfoque de
 vidrio se declara con `-webkit-backdrop-filter` y `backdrop-filter`. El menú
 lateral detecta si el motor soporta `backdrop-filter` (Chromium 76+): si no
-(Tizen 5.0 / Chromium 63), `html` no lleva `.has-blur` y el menú usa un **gris
-sólido** opaco; nunca queda translúcido sin blur mezclándose con lo de abajo. El
+(Tizen 5.0 / Chromium 63), `html` no lleva `.has-blur` y el menú (y los modales)
+usa un **gris sólido** opaco; nunca queda translúcido sin blur mezclándose con lo
+de abajo. El cuadro de salida es sólido siempre. El
 motor compartido (`app/www/js`) también tiene que respetar las APIs faltantes: si
 se usa una más nueva, el `play()` queda en silencio en "loading" y la radio nunca
 arranca.

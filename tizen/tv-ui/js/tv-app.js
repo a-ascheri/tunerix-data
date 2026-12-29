@@ -592,7 +592,7 @@
         return r ? r.items[r.col] : null;
     }
     function refreshFocus() {
-        var sideOn = zone === 'side' || zone === 'exit';   // el cartel de salida se muestra sobre el menú
+        var sideOn = zone === 'side';   // el cartel de salida tapa el menú, igual que el modal de país/idioma
         $('side').classList.toggle('open', sideOn);
         if (zone === 'side') {
             if (sideIdx < 0) sideIdx = 0;
@@ -936,7 +936,13 @@
         refreshFocus();
     }
     function modalFocus() {
-        $('modal-list').style.transform = 'translateY(' + (-Math.max(0, modalIdx - 4) * 78) + 'px)';
+        var wrap = $('modal-list-wrap');
+        var viewH = wrap ? wrap.clientHeight : 0;
+        var offset = Math.max(0, modalIdx - 4) * 78;
+        // No desplazar más de lo que mide la lista: si no, queda un hueco debajo.
+        var maxOffset = viewH ? Math.max(0, modalItems.length * 78 - viewH) : offset;
+        if (offset > maxOffset) offset = maxOffset;
+        $('modal-list').style.transform = 'translateY(' + (-offset) + 'px)';
         setFocusEl(modalItems[modalIdx]);
     }
     function closeModal(pick) {
