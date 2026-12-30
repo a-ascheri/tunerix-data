@@ -16,7 +16,9 @@ bandera se desvanecen con una transición. En **Buscar** el campo muestra el
 placeholder **Ingresá nombre o género**; la lupa y la tecla **Borrar** usan SVG
 inline (no dependen de glifos de la TV), y la búsqueda arranca con el mismo
 margen izquierdo que la info de la radio y se corre con el menú igual que el
-contenido principal.
+contenido principal. Los resultados se ven de a 6 radios (3×2, tarjetas más
+chicas); si hay más, se desplazan arriba/abajo con las flechas del control y
+una flecha debajo de la tarjeta central indica que hay más resultados.
 Al abrir la app se muestra el mismo splash que la app Android: fondo `#0b0b12`,
 micrófono blanco centrado y **Tunerix** blanco debajo. Los scripts de la app se
 cargan después del primer pintado para minimizar el cartel nativo *Tunerix

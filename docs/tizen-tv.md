@@ -439,7 +439,12 @@ género**) dentro del campo, lupa y tecla **Borrar** con SVG inline (no dependen
 de glifos de la fuente de la TV); sus componentes arrancan con el mismo margen
 izquierdo que la información de la radio (192 px) y, al abrir el menú desde
 Buscar, se desplazan con el mismo `translate3d` que `#browse` (hasta 536 px,
-conservando 96 px desde el borde del menú) para no quedar tapados. Inicio
+conservando 96 px desde el borde del menú) para no quedar tapados. Los
+resultados muestran 6 radios visibles en una grilla de 3×2 con tarjetas
+proporcionalmente más chicas (280×287, dentro del borde derecho del logo
+TUNERIX); si hay más de 6, la grilla se desplaza en vertical con ▲ ▼ y una
+flecha debajo de la tarjeta central avisa que hay más abajo (se oculta al
+llegar al final). Inicio
 arma las filas Todas, Radios FM, Radios AM, Radios online y Seguir
 escuchando (siempre al final, hasta 10 radios). Elegir un país guarda la región y
 tanto al elegir como al cancelar el selector de País o Idioma se cierra el menú y

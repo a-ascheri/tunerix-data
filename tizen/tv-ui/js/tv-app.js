@@ -501,7 +501,7 @@
         markPlaying();
     }
 
-    var CARD_W = 320, CARD_GAP = 28, ROW_H = 440;
+    var CARD_W = 300, CARD_GAP = 30, ROW_H = 440;
     var lastY = null;
     function layoutRows() {
         var y = 0;
@@ -829,7 +829,7 @@
     // 30 px = 1620 px, exactamente el ancho entre los márgenes de 150 px.
     // Se desplaza de a una tarjeta (330 px) como las filas de Inicio y se frena
     // al final para que las últimas 5 queden completas contra el margen derecho.
-    var NP_CARD_W = 300, NP_CARD_GAP = 30;
+    var NP_CARD_W = CARD_W, NP_CARD_GAP = CARD_GAP;
     function layoutNpCards() {
         var track = $('np-picker-track');
         if (!track) return;
@@ -878,6 +878,10 @@
         KB.push([{ k: ' ', key: 'kbSpace', wide: true }, { k: '\b', key: 'kbDel', wide: true, icon: 'del' }]);
     })();
     var query = '', sZone = 'kb', kbR = 0, kbC = 0, resIdx = 0, resItems = [], resCards = [];
+    // Resultados en grilla de 3 columnas × 2 filas visibles (6 radios); si hay más
+    // se desplaza en vertical de a una fila y se muestra la flecha abajo.
+    var SEARCH_COLS = 3, SEARCH_VISIBLE_ROWS = 2, SEARCH_ROW_GAP = 28, SEARCH_CARD_H = 287;
+    var searchScrollRow = 0, renderedQuery = null;
     function renderSearch() {
         var kb = $('keyboard');
         $('search-placeholder').textContent = tr('searchHint');
@@ -905,6 +909,7 @@
         resItems = q ? Catalog.active().filter(function (s) {
             return !isTv(s) && norm(s.name + ' ' + (s.freq || '') + ' ' + (s.genre || '') + ' ' + genreLabel(s.genre) + ' ' + regionName(Catalog.regionOf(s))).indexOf(q) >= 0;
         }).slice(0, 12) : [];
+        if (q !== renderedQuery) { renderedQuery = q; resIdx = 0; searchScrollRow = 0; }
         $('search-field').classList.toggle('empty', !query);
         var title = $('search-title');
         if (!q) {
@@ -917,8 +922,31 @@
         resCards = resItems.map(function (s) { var c = cardEl(s); box.appendChild(c); return c; });
         markPlaying();
         if (resIdx >= resItems.length) resIdx = Math.max(0, resItems.length - 1);
+        layoutSearchResults();
+    }
+    function layoutSearchResults() {
+        var track = $('search-results');
+        var vp = $('search-results-viewport');
+        var more = $('search-more');
+        if (!track || !vp) return;
+        var count = resCards.length;
+        var totalRows = Math.ceil(count / SEARCH_COLS);
+        var cardH = (count && resCards[0].offsetHeight) ? resCards[0].offsetHeight : SEARCH_CARD_H;
+        var maxRow = Math.max(0, totalRows - SEARCH_VISIBLE_ROWS);
+        var focusRow = Math.floor(resIdx / SEARCH_COLS);
+        if (focusRow < searchScrollRow) searchScrollRow = focusRow;
+        if (focusRow >= searchScrollRow + SEARCH_VISIBLE_ROWS) searchScrollRow = focusRow - SEARCH_VISIBLE_ROWS + 1;
+        if (searchScrollRow > maxRow) searchScrollRow = maxRow;
+        if (searchScrollRow < 0) searchScrollRow = 0;
+        // Alto exacto de 2 filas (con su separación) para no cortar tarjetas.
+        vp.style.height = (cardH * SEARCH_VISIBLE_ROWS + SEARCH_ROW_GAP) + 'px';
+        var y = searchScrollRow * (cardH + SEARCH_ROW_GAP);
+        track.style.transform = 'translate3d(0,' + (-y) + 'px,0)';
+        // La flecha solo se muestra si hay más radios abajo de las 6 visibles.
+        if (more) more.classList.toggle('hidden', !(count > SEARCH_VISIBLE_ROWS * SEARCH_COLS && searchScrollRow < maxRow));
     }
     function searchFocus() {
+        layoutSearchResults();
         if (sZone === 'res' && resCards.length) setFocusEl(resCards[resIdx]);
         else { sZone = 'kb'; setFocusEl(KB[kbR][kbC].el); }
     }
@@ -941,7 +969,7 @@
                 renderResults();
             } else if (code === KEY.BACKSPACE) { query = query.slice(0, -1); renderResults(); }
         } else {
-            var cols = 3;
+            var cols = SEARCH_COLS;
             if (code === KEY.LEFT) { if (resIdx % cols === 0) { sZone = 'kb'; kbC = KB[kbR].length - 1; } else resIdx--; }
             else if (code === KEY.RIGHT) { if (resIdx % cols < cols - 1 && resIdx < resItems.length - 1) resIdx++; }
             else if (code === KEY.UP) { if (resIdx >= cols) resIdx -= cols; }
