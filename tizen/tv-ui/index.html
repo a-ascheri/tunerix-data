@@ -1,12 +1,21 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="splash-open">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=1920, initial-scale=1">
     <title>Tunerix</title>
+    <link rel="stylesheet" href="css/splash-tv.css">
     <link rel="stylesheet" href="css/tv.css">
 </head>
 <body>
+    <!-- Splash de arranque (mismo estilo que Android): tapa la UI hasta que todo está armado -->
+    <div id="app-splash" class="app-splash" aria-hidden="true">
+        <img class="splash-brand-mic" src="img/microfono.svg" alt="">
+        <div class="splash-brand-text" aria-label="Tunerix">Tunerix</div>
+    </div>
+    <!-- Carga los scripts de la app después del primer pintado y maneja el splash -->
+    <script src="js/tv-splash.js"></script>
+
     <!-- Motor (js/player.js): reproductor de radios -->
     <audio id="audio-player" preload="none"></audio>
 
@@ -117,17 +126,7 @@
 
     <div id="toast" class="toast hidden"></div>
 
-    <!-- Datos + motor compartidos con la app Android (../app/www/js) -->
-    <script src="js/data/stations.js"></script>
-    <script src="js/config.js"></script>
-    <script src="js/data/catalog.js"></script>
-    <script src="js/remote-stations.js"></script>
-    <script src="js/storage.js"></script>
-    <script src="js/i18n.js"></script>
-    <script src="js/vendor/hls.min.js"></script>
-    <script src="js/nowplaying.js"></script>
-    <script src="js/player.js"></script>
-    <!-- Interfaz para TV -->
-    <script src="js/tv-app.js"></script>
+    <!-- Datos + motor compartidos con la app Android (../app/www/js): los carga
+         js/tv-splash.js después del primer pintado para no demorar el splash -->
 </body>
 </html>

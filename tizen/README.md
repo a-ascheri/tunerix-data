@@ -17,11 +17,20 @@ placeholder **Ingresá nombre o género**; la lupa y la tecla **Borrar** usan SV
 inline (no dependen de glifos de la TV), y la búsqueda arranca con el mismo
 margen izquierdo que la info de la radio y se corre con el menú igual que el
 contenido principal.
+Al abrir la app se muestra el mismo splash que la app Android: fondo `#0b0b12`,
+micrófono blanco centrado y **Tunerix** blanco debajo. Los scripts de la app se
+cargan después del primer pintado para minimizar el cartel nativo *Tunerix
+cargando* de Samsung (que no se puede quitar del todo en algunos modelos) y el
+splash se desvanece recién cuando la pantalla ya está armada completa (menú,
+filas, spotlight y foco), sin la pantalla intermedia de fondo + logo a medio
+cargar.
 Reusa el motor y los datos de `../app/www`.
 
-Secciones del menú: **Buscar, Inicio, Todas, Radios FM, Radios AM, Radios online,
+Secciones del menú: **Buscar, Inicio, Radios FM, Radios AM, Radios online,
 Seguir escuchando, Mis favoritas, País e Idioma** (6 idiomas, igual que la app
-Android). Inicio muestra las filas Todas, Radios FM, Radios AM, Radios online y
+Android). La etiqueta **Todas** ya no está en el menú para no confundirla con
+Radios FM / Radios AM; queda solo como fila de contenido en Inicio, que muestra
+las filas Todas, Radios FM, Radios AM, Radios online y
 Seguir escuchando (al final, hasta 10 radios). Al volver a abrir la app se
 recuerda el último país elegido para las filas, y la última radio escuchada queda
 en el spotlight lista para **Escuchar**, aunque pertenezca a otro país. Al elegir
@@ -83,7 +92,9 @@ tizen/
   tv-ui/            Interfaz para TV (reemplaza el index.html de la app móvil)
     index.html
     css/tv.css
+    css/splash-tv.css splash de arranque (fondo oscuro + micrófono + Tunerix)
     js/tv-app.js      navegación con el control remoto (solo radios)
+    js/tv-splash.js   carga los scripts tras el primer pintado y maneja el splash
   build.sh          Build + firma + instalación (macOS/Linux)
   build.ps1         Lo mismo para Windows
   bundle.ps1        Arma el contenido de build/ (lo usan build.ps1 y dev.ps1)

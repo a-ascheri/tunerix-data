@@ -1,0 +1,90 @@
+/* ============================================================
+   Tunerix TV · splash de arranque
+   Mismo estilo que la app Android: fondo #0b0b12, micrófono
+   blanco y la marca "Tunerix" blanca debajo. Compatible con
+   Chromium 63 de Tizen 5.0: sin inset, clamp ni gap.
+   ============================================================ */
+html.splash-open,
+html.splash-open body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #0b0b12;
+}
+
+.app-splash {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    z-index: 9999;
+    overflow: hidden;
+    background: #0b0b12;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity .45s ease;
+}
+
+.splash-brand-mic {
+    position: relative;
+    display: block;
+    height: 270px;
+    width: auto;
+    max-width: 80%;
+    object-fit: contain;
+    filter: invert(1);
+    -webkit-filter: invert(1);
+    opacity: 0;
+    animation: none;
+}
+
+.splash-brand-text {
+    position: relative;
+    margin-top: 34px;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 52px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: .25em;
+    padding-left: .25em; /* compensa el espacio final del letter-spacing */
+    text-transform: uppercase;
+    color: #ffffff;
+    white-space: nowrap;
+    opacity: 0;
+    animation: none;
+}
+
+.splash-brand-mic.mic-in {
+    animation: tvSplashIn .7s ease forwards,
+               tvSplashBreathe 2.6s ease-in-out infinite alternate;
+}
+
+.splash-brand-text.text-in {
+    animation: tvSplashIn .7s ease .3s forwards;
+}
+
+@keyframes tvSplashIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes tvSplashBreathe {
+    from { transform: scale(1); }
+    to   { transform: scale(1.05); }
+}
+
+.app-splash.splash-hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Movimiento reducido: sin respiración infinita, solo entradas y salida suaves */
+@media (prefers-reduced-motion: reduce) {
+    .app-splash { transition-duration: .3s; }
+    .splash-brand-mic.mic-in { animation: tvSplashIn .3s ease forwards; }
+    .splash-brand-text.text-in { animation: tvSplashIn .3s ease forwards; }
+}

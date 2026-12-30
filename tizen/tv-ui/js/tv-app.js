@@ -2,7 +2,7 @@
 // Tunerix · interfaz para Samsung Tizen TV
 //
 // Navegación 100 % con el control remoto, estilo apps de streaming:
-//   - Menú lateral (Buscar, Inicio, Todas, FM, AM, Online, Seguir escuchando, Favoritas, País, Idioma)
+//   - Menú lateral (Buscar, Inicio, FM, AM, Online, Seguir escuchando, Favoritas, País, Idioma)
 //   - "Spotlight" arriba con la emisora enfocada y sus acciones
 //   - Filas horizontales de tarjetas
 //   - Pantalla "Sonando ahora" para radios + mini reproductor al seguir navegando
@@ -53,11 +53,11 @@
     // ---------------------------------------------------------------- textos (6 idiomas, como la app Android)
     var TV_STR = {
         es: {
-            navSearch: 'Buscar', navHome: 'Inicio', navAll: 'Todas', navFm: 'Radios FM', navAm: 'Radios AM',
+            navSearch: 'Buscar', navHome: 'Inicio', navFm: 'Radios FM', navAm: 'Radios AM',
             navOnline: 'Radios online', navRecent: 'Seguir escuchando', navFav: 'Mis favoritas',
             navRegion: 'País', navLang: 'Idioma',
             bandFm: 'Radio FM', bandAm: 'Radio AM', bandOnline: 'Radio online',
-            rowAll: 'Todas', rowAllRegion: 'Todas · {region}', rowFm: 'Radios FM', rowAm: 'Radios AM',
+            rowAll: 'Todas', rowFm: 'Radios FM', rowAm: 'Radios AM',
             rowOnline: 'Radios online', rowFmRegion: 'Radios FM · {region}', rowAmRegion: 'Radios AM · {region}',
             rowOnlineRegion: 'Radios online · {region}', rowRecent: 'Seguir escuchando', rowFav: 'Radios favoritas',
             emptyFav: 'Todavía no tenés favoritas. Elegí una radio y marcá ★ Favorita.',
@@ -82,11 +82,11 @@
             kbSpace: 'Espacio', kbDel: 'Borrar'
         },
         en: {
-            navSearch: 'Search', navHome: 'Home', navAll: 'All', navFm: 'FM stations', navAm: 'AM stations',
+            navSearch: 'Search', navHome: 'Home', navFm: 'FM stations', navAm: 'AM stations',
             navOnline: 'Online stations', navRecent: 'Continue listening', navFav: 'My favorites',
             navRegion: 'Country', navLang: 'Language',
             bandFm: 'FM Radio', bandAm: 'AM Radio', bandOnline: 'Online radio',
-            rowAll: 'All', rowAllRegion: 'All · {region}', rowFm: 'FM stations', rowAm: 'AM stations',
+            rowAll: 'All', rowFm: 'FM stations', rowAm: 'AM stations',
             rowOnline: 'Online stations', rowFmRegion: 'FM stations · {region}', rowAmRegion: 'AM stations · {region}',
             rowOnlineRegion: 'Online stations · {region}', rowRecent: 'Continue listening', rowFav: 'Favorite stations',
             emptyFav: 'You have no favorites yet. Pick a station and mark ★ Favorite.',
@@ -111,11 +111,11 @@
             kbSpace: 'Space', kbDel: 'Delete'
         },
         pt: {
-            navSearch: 'Buscar', navHome: 'Início', navAll: 'Todas', navFm: 'Rádios FM', navAm: 'Rádios AM',
+            navSearch: 'Buscar', navHome: 'Início', navFm: 'Rádios FM', navAm: 'Rádios AM',
             navOnline: 'Rádios online', navRecent: 'Continuar ouvindo', navFav: 'Minhas favoritas',
             navRegion: 'País', navLang: 'Idioma',
             bandFm: 'Rádio FM', bandAm: 'Rádio AM', bandOnline: 'Rádio online',
-            rowAll: 'Todas', rowAllRegion: 'Todas · {region}', rowFm: 'Rádios FM', rowAm: 'Rádios AM',
+            rowAll: 'Todas', rowFm: 'Rádios FM', rowAm: 'Rádios AM',
             rowOnline: 'Rádios online', rowFmRegion: 'Rádios FM · {region}', rowAmRegion: 'Rádios AM · {region}',
             rowOnlineRegion: 'Rádios online · {region}', rowRecent: 'Continuar ouvindo', rowFav: 'Rádios favoritas',
             emptyFav: 'Você ainda não tem favoritas. Escolha uma rádio e marque ★ Favorita.',
@@ -140,11 +140,11 @@
             kbSpace: 'Espaço', kbDel: 'Apagar'
         },
         de: {
-            navSearch: 'Suche', navHome: 'Start', navAll: 'Alle', navFm: 'FM-Sender', navAm: 'AM-Sender',
+            navSearch: 'Suche', navHome: 'Start', navFm: 'FM-Sender', navAm: 'AM-Sender',
             navOnline: 'Online-Sender', navRecent: 'Weiterhören', navFav: 'Meine Favoriten',
             navRegion: 'Land', navLang: 'Sprache',
             bandFm: 'FM-Radio', bandAm: 'AM-Radio', bandOnline: 'Online-Radio',
-            rowAll: 'Alle', rowAllRegion: 'Alle · {region}', rowFm: 'FM-Sender', rowAm: 'AM-Sender',
+            rowAll: 'Alle', rowFm: 'FM-Sender', rowAm: 'AM-Sender',
             rowOnline: 'Online-Sender', rowFmRegion: 'FM-Sender · {region}', rowAmRegion: 'AM-Sender · {region}',
             rowOnlineRegion: 'Online-Sender · {region}', rowRecent: 'Weiterhören', rowFav: 'Lieblingssender',
             emptyFav: 'Du hast noch keine Favoriten. Wähle einen Sender und markiere ★ Favorit.',
@@ -169,11 +169,11 @@
             kbSpace: 'Leertaste', kbDel: 'Löschen'
         },
         ru: {
-            navSearch: 'Поиск', navHome: 'Главная', navAll: 'Все', navFm: 'FM-радио', navAm: 'AM-радио',
+            navSearch: 'Поиск', navHome: 'Главная', navFm: 'FM-радио', navAm: 'AM-радио',
             navOnline: 'Онлайн-радио', navRecent: 'Продолжить слушать', navFav: 'Избранное',
             navRegion: 'Страна', navLang: 'Язык',
             bandFm: 'FM-радио', bandAm: 'AM-радио', bandOnline: 'Онлайн-радио',
-            rowAll: 'Все', rowAllRegion: 'Все · {region}', rowFm: 'FM-радио', rowAm: 'AM-радио',
+            rowAll: 'Все', rowFm: 'FM-радио', rowAm: 'AM-радио',
             rowOnline: 'Онлайн-радио', rowFmRegion: 'FM-радио · {region}', rowAmRegion: 'AM-радио · {region}',
             rowOnlineRegion: 'Онлайн-радио · {region}', rowRecent: 'Продолжить слушать', rowFav: 'Избранные радио',
             emptyFav: 'В избранном пока ничего нет. Выберите радио и нажмите ★.',
@@ -198,11 +198,11 @@
             kbSpace: 'Пробел', kbDel: 'Стереть'
         },
         zh: {
-            navSearch: '搜索', navHome: '首页', navAll: '全部', navFm: 'FM 电台', navAm: 'AM 电台',
+            navSearch: '搜索', navHome: '首页', navFm: 'FM 电台', navAm: 'AM 电台',
             navOnline: '在线电台', navRecent: '继续收听', navFav: '我的收藏',
             navRegion: '国家', navLang: '语言',
             bandFm: 'FM 电台', bandAm: 'AM 电台', bandOnline: '在线电台',
-            rowAll: '全部', rowAllRegion: '全部 · {region}', rowFm: 'FM 电台', rowAm: 'AM 电台',
+            rowAll: '全部', rowFm: 'FM 电台', rowAm: 'AM 电台',
             rowOnline: '在线电台', rowFmRegion: 'FM 电台 · {region}', rowAmRegion: 'AM 电台 · {region}',
             rowOnlineRegion: '在线电台 · {region}', rowRecent: '继续收听', rowFav: '收藏电台',
             emptyFav: '你还没有收藏。选择电台并标记 ★ 收藏。',
@@ -356,7 +356,6 @@
     var ICONS = {
         search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
         home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-        all: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
         fm: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
         am: '<path d="M4 18 12 4l8 14M7 13h10"/><circle cx="12" cy="20" r="1"/>',
         online: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/>',
@@ -368,7 +367,6 @@
     var SIDE = [
         { id: 'search', key: 'navSearch' },
         { id: 'home', key: 'navHome' },
-        { id: 'all', key: 'navAll' },
         { id: 'fm', key: 'navFm' },
         { id: 'am', key: 'navAm' },
         { id: 'online', key: 'navOnline' },
@@ -437,9 +435,6 @@
             push(tr('rowAm'), am);
             push(tr('rowOnline'), on);
             push(tr('rowRecent'), recentStations(), { sub: '' });
-        } else if (section === 'all') {
-            push(tr('rowAllRegion', { region: regName }), all);
-            byGenre(all).forEach(function (g) { if (g.items.length < all.length) push(genreLabel(g.genre), g.items); });
         } else if (section === 'fm' || section === 'am' || section === 'online') {
             var list = section === 'fm' ? fm : section === 'am' ? am : on;
             var key = section === 'fm' ? 'rowFmRegion' : section === 'am' ? 'rowAmRegion' : 'rowOnlineRegion';
@@ -1208,6 +1203,7 @@
         requestAnimationFrame(function () { requestAnimationFrame(function () { frameBusy = false; }); });
     }
     document.addEventListener('keydown', function (e) {
+        if (document.documentElement.classList.contains('splash-open')) return;   // todavía está el splash
         var code = e.keyCode;
         if (code === KEY.INFO) { toggleDiag(); return; }
         if ([KEY.LEFT, KEY.UP, KEY.RIGHT, KEY.DOWN, KEY.ENTER, KEY.BACK, KEY.BACKSPACE].indexOf(code) >= 0) e.preventDefault();
@@ -1351,6 +1347,7 @@
     // Tecla física "Volver" en Tizen TV (llega como tizenhwkey, no keydown)
     document.addEventListener('tizenhwkey', function (e) {
         if (!e || e.keyName !== 'back') return;
+        if (document.documentElement.classList.contains('splash-open')) return;   // todavía está el splash
         handleBack();
     });
 
@@ -1418,4 +1415,7 @@
         back: handleBack,
         open: function (id) { var s = activeById(id); if (s) play(s); return !!s; },
     };
+
+    // La pantalla ya está completa (menú, filas, spotlight, foco): tv-splash.js puede desvanecer el splash.
+    if (window.TunerixTVSplash && window.TunerixTVSplash.ready) window.TunerixTVSplash.ready();
 })();

@@ -401,15 +401,32 @@ tizen/
   config.xml               manifiesto (package tunerixApp, perfil tv-samsung)
   tv-ui/index.html         interfaz para TV (solo radios)
   tv-ui/css/tv.css         estilos 1920×1080, compatibles con Chromium 63
+  tv-ui/css/splash-tv.css  splash de arranque (fondo #0b0b12, micrófono blanco y Tunerix)
   tv-ui/img/bg-tv.jpg      fondo estilo Android ya horneado (degradé + micrófono)
   tv-ui/js/tv-app.js       navegación con el control remoto, secciones, idioma y última radio
+  tv-ui/js/tv-splash.js    carga los scripts tras el primer pintado y maneja el splash
   build.sh / build.ps1     build + firma + instalación
 docs/tv/                   referencia histórica de TV/YouTube (no se empaqueta)
 ```
 
-**Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio, Todas,
+**Arranque y splash:** al abrir la app se ve el mismo splash que la app Android
+(fondo `#0b0b12`, micrófono blanco centrado y **Tunerix** blanco debajo, en
+mayúsculas y con letter-spacing). `index.html` solo trae el esqueleto del splash
+para que el primer pintado sea inmediato; `tv-splash.js` inyecta los scripts de
+la app recién en `load` (en el mismo orden de dependencias) y `tv-app.js` avisa
+con `TunerixTVSplash.ready()` cuando el menú, las filas, el spotlight y el foco
+ya están completos. Así se minimiza el cartel nativo *Tunerix cargando* de
+Samsung (que no se puede eliminar del todo en todos los modelos) y desaparece la
+pantalla intermedia de fondo + logo a medio armar: el splash se desvanece
+directamente hacia la app completa. Durante el splash se ignoran las teclas y
+*Atrás*. Si por algún motivo la app no avisa que está lista, a los 7 s el splash
+se quita igual como tope de seguridad.
+
+**Secciones y datos recordados:** el menú lateral tiene Buscar, Inicio,
 Radios FM, Radios AM, Radios online, Seguir escuchando, Mis favoritas, País e
-Idioma. Arriba del menú va el micrófono de marca con **SINTONIZATE** en color
+Idioma. **Todas** ya no está en el menú (se superponía con Radios FM y Radios
+AM): queda solo como fila de contenido en Inicio. Arriba del menú va el micrófono
+de marca con **SINTONIZATE** en color
 Tunerix. El menú desplegado es transparente (sin fondo, borde ni vidrio): las
 secciones, la marca y el país quedan directamente sobre el fondo de la app. Cuando
 el menú está retraído no hay barra: quedan sueltos el micrófono de marca (1.5× el
